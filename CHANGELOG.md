@@ -9,6 +9,7 @@ As mudanças de cada versão ficam aqui. O formato segue o
 ### Adicionado
 - Módulo `algebra.py` e matriz de probabilidade calculada por matrizes de incidência.
 - Experimento reproduzível com 500 frotas (`codigo/experimento.py`).
+- Jogo publicado no GitHub Pages e ambiente para o GitHub Codespaces.
 
 ### Alterado
 - Pastas `src/` e `data/` agora são `codigo/` e `dados/`.

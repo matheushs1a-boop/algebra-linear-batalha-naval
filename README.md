@@ -14,6 +14,7 @@ inteligência do computador são construídos só com vetores e matrizes.**
 
 <img src="assets/demo.gif" alt="Demonstração de uma partida no terminal" width="720">
 
+[![Jogar agora](https://img.shields.io/badge/%E2%96%B6%20Jogar%20agora-no%20navegador-2A78D6?style=for-the-badge)](https://matheushs1a-boop.github.io/algebra-linear-batalha-naval/)
 [![Baixar o jogo](https://img.shields.io/badge/%E2%AC%87%20Baixar%20o%20jogo-Windows%20%7C%20Linux-FF6A00?style=for-the-badge)](https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/releases/latest)
 
 </div>
@@ -59,6 +60,13 @@ python codigo/experimento.py
 ```
 
 O comando lê `dados/frotas.csv` e grava tabelas e gráficos em `resultados/`.
+
+## Jogar sem baixar
+
+- **No navegador:** abra **[https://matheushs1a-boop.github.io/algebra-linear-batalha-naval/](https://matheushs1a-boop.github.io/algebra-linear-batalha-naval/)**. É a versão web (pasta `site/`).
+- **Jogo Python original, num terminal online:** abra um
+  [Codespace](https://codespaces.new/matheushs1a-boop/algebra-linear-batalha-naval?quickstart=1) (precisa de conta no GitHub), espere a instalação
+  terminar e digite `batalha-naval`.
 
 ## Baixar e jogar
 
