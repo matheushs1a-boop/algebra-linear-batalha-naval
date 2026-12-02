@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Batalha Naval — Matrizes e Vetores</title>
+<meta name="author" content="Matheus Honório Silva, Andre-Ember">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;900&family=Archivo:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -150,6 +151,8 @@
     border-top: 1px solid var(--cinza-aco); padding: 28px 6vw; display: flex; justify-content: space-between;
     flex-wrap: wrap; gap: 12px; color: var(--cinza); font-size: .88rem;
   }
+  .rodape a { color: var(--gelo); }
+  .rodape a:hover { color: var(--laranja); }
   .rodape code { font-family: var(--fonte-mat); color: var(--laranja); }
   body.jogando .topo, body.jogando .rodape { display: none; }
 
@@ -1133,7 +1136,7 @@ Q = P + v,   v ∈ { e₁, e₂, −e₁, −e₂ }</div>
 </section>
 
 <footer class="rodape">
-  <span>Batalha Naval: trabalho de Álgebra Linear com matrizes e vetores.</span>
+  <span>Batalha Naval: trabalho de Álgebra Linear com matrizes e vetores, por Matheus Honório Silva e <a href="https://github.com/Andre-Ember" target="_blank" rel="noopener">Andre-Ember</a>.</span>
   <span>Tabuleiro <code>M ∈ ℝ<sup>10×10</sup></code>, navios <code>P₀ + k·d</code>, placar <code>Σ (N ∘ T)</code></span>
 </footer>
 </div>
