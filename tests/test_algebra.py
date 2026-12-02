@@ -3,6 +3,7 @@
 import random
 
 import pytest
+
 from batalha_naval.algebra import (
     R,
     hadamard,

@@ -40,6 +40,7 @@ testpaths = ["tests"]
 pythonpath = ["codigo"]
 
 [tool.ruff]
+src = ["codigo"]
 line-length = 110
 target-version = "py310"
 extend-exclude = ["site", "*.md"]  # a documentacao tem comentarios alinhados de proposito
