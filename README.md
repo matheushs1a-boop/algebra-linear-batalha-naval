@@ -9,7 +9,7 @@ inteligência do computador são construídos só com vetores e matrizes.**
 
 [![CI](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/actions/workflows/ci.yml/badge.svg)](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/actions/workflows/ci.yml)
 [![Versão](https://img.shields.io/github/v/release/matheushs1a-boop/batalha-naval-algebra-linear?label=vers%C3%A3o)](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/releases/latest)
-[![Python](https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
 <img src="assets/demo.gif" alt="Demonstração de uma partida no terminal" width="720">
@@ -97,7 +97,7 @@ A explicação completa, com trechos do código e desenhos, está em
 
 ## Rodar pelo código-fonte
 
-É preciso ter o Python 3.9 ou mais novo.
+É preciso ter o Python 3.10 ou mais novo.
 
 ```bash
 git clone https://github.com/matheushs1a-boop/batalha-naval-algebra-linear.git
@@ -164,7 +164,7 @@ A arquitetura e os diagramas estão em [docs/arquitetura.md](docs/arquitetura.md
 
 ## Tecnologias
 
-- **Python 3.9+**
+- **Python 3.10+**
 - **[rich](https://github.com/Textualize/rich)**: cores, tabelas e animações no terminal
 - **pytest**: testes
 - **ruff**: padrão do código

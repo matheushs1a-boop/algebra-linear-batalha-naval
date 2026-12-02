@@ -20,7 +20,7 @@ jobs:
             nome: Windows
             gerado: dist/batalha-naval.exe
             arquivo: batalha-naval-windows.exe
-          - os: ubuntu-22.04  # glibc mais antiga: roda em mais distribuicoes Linux
+          - os: ubuntu-24.04
             nome: Linux
             gerado: dist/batalha-naval
             arquivo: batalha-naval-linux

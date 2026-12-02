@@ -12,7 +12,7 @@ authors = [
     { name = "Matheus Honório Silva" },
     { name = "Andre-Ember" },
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["rich>=12"]
 keywords = ["batalha-naval", "jogo", "terminal", "matrizes", "vetores"]
 classifiers = [
@@ -41,7 +41,7 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 110
-target-version = "py39"
+target-version = "py310"
 extend-exclude = ["site", "*.md"]  # a documentacao tem comentarios alinhados de proposito
 
 [tool.ruff.lint]
