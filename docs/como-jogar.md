@@ -74,5 +74,5 @@ O ranking mostra as 5 melhores vitórias: **menos rodadas** vence; no empate, ve
 ## Dicas
 
 - `Ctrl+C` fecha o jogo a qualquer momento, sem erro.
-- Para jogar sem animações, mude `ANIMACAO = True` para `False` em `src/batalha_naval/interface.py`.
+- Para jogar sem animações, mude `ANIMACAO = True` para `False` em `codigo/batalha_naval/interface.py`.
   `VELOCIDADE = 2.0` deixa as animações duas vezes mais rápidas.

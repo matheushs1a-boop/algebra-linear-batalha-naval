@@ -43,6 +43,6 @@ def test_top5_ordena_por_rodadas_e_depois_precisao():
 def test_ranking_exemplo_do_repositorio_e_valido():
     from pathlib import Path
 
-    exemplo = Path(__file__).parent.parent / "data" / "ranking_exemplo.json"
+    exemplo = Path(__file__).parent.parent / "dados" / "ranking_exemplo.json"
     ranking.ARQUIVO_RANKING = str(exemplo)  # o conftest restaura depois do teste
     assert len(ranking.carregar_ranking()) >= 5

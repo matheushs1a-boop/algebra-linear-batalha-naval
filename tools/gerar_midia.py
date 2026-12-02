@@ -23,7 +23,7 @@ from rich.terminal_theme import TerminalTheme
 from rich.text import Text
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(RAIZ, "src"))
+sys.path.insert(0, os.path.join(RAIZ, "codigo"))
 
 from batalha_naval import interface, main  # noqa: E402
 from batalha_naval.ia import atualizar_memoria_pc, escolher_tiro_pc  # noqa: E402

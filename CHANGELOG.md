@@ -6,6 +6,13 @@ As mudanças de cada versão ficam aqui. O formato segue o
 
 ## [Não lançado]
 
+### Adicionado
+- Módulo `algebra.py` e matriz de probabilidade calculada por matrizes de incidência.
+- Experimento reproduzível com 500 frotas (`codigo/experimento.py`).
+
+### Alterado
+- Pastas `src/` e `data/` agora são `codigo/` e `dados/`.
+
 ## [1.0.0] - 2026-12-01
 
 ### Adicionado
@@ -20,5 +27,5 @@ As mudanças de cada versão ficam aqui. O formato segue o
 - Documentação sobre vetores e matrizes, regras e arquitetura.
 - Versão do jogo para o navegador, na pasta `site/`.
 
-[Não lançado]: https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/releases/tag/v1.0.0
+[Não lançado]: https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/releases/tag/v1.0.0

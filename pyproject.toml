@@ -30,14 +30,14 @@ dev = ["pytest>=7", "ruff>=0.5", "pyinstaller>=6"]
 batalha-naval = "batalha_naval.main:main"
 
 [project.urls]
-"Código-fonte" = "https://github.com/matheushs1a-boop/batalha-naval-algebra-linear"
+"Código-fonte" = "https://github.com/matheushs1a-boop/algebra-linear-batalha-naval"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["codigo"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["codigo"]
 
 [tool.ruff]
 line-length = 110

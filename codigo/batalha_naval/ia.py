@@ -13,6 +13,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from batalha_naval.algebra import hadamard, incidencia, matriz_vetor, matrizar, vetorizar
 from batalha_naval.tabuleiro import (
     ACERTO,
     TAMANHO,
@@ -21,9 +22,8 @@ from batalha_naval.tabuleiro import (
     Lado,
     Matriz,
     acertos_abertos,
-    casas_do_navio,
     criar_matriz,
-    dentro,
+    submatriz_3x3,
     vizinhos,
 )
 
@@ -41,40 +41,45 @@ def criar_memoria() -> Memoria:
     }
 
 
-def matriz_probabilidade(lado: Lado) -> Matriz:
-    """Nivel dificil: MATRIZ P em que P[i][j] = quantas posicoes possiveis
-    dos navios que restam passam pela casa (i, j).
-    O computador so usa o que ele ja sabe: os proprios tiros e quais navios afundaram."""
-    P = criar_matriz(0)
-    abertos = acertos_abertos(lado)
-    for n in range(len(TAMANHOS)):
-        if lado["vidas"][n] == 0:
-            continue  # navio ja afundado nao conta
+def matriz_probabilidade(lado: Lado, usar_vizinhanca: bool = False) -> Matriz:
+    """Nivel dificil: MATRIZ P = mat(soma de A^T w) o (J - T), com uma parcela por navio vivo.
+
+    Dois vetores de 0 e 1 guardam o que o computador ja sabe:
+      m = casas impossiveis (agua atingida ou navio afundado)
+      h = acertos de navios que ainda nao afundaram
+    Para cada navio, com matriz de incidencia A:
+      A m > 0 -> posicao impossivel (peso 0)
+      A h     -> quantos acertos abertos a posicao explica
+    Sem acertos abertos, toda posicao possivel pesa 1; com eles, pesa 10 (A h).
+    usar_vizinhanca=True tambem proibe as casas em volta de navios afundados
+    (os navios nao se encostam); so o experimento usa essa variante."""
+    H = criar_matriz(0)
+    for i, j in acertos_abertos(lado):
+        H[i][j] = 1
+    h = vetorizar(H)
+    M = [[int(lado["tiros"][i][j]) - H[i][j] for j in range(TAMANHO)] for i in range(TAMANHO)]
+    if usar_vizinhanca:
         for i in range(TAMANHO):
             for j in range(TAMANHO):
-                for horizontal in (True, False):
-                    casas = casas_do_navio(i, j, TAMANHOS[n], horizontal)
-                    possivel = True
-                    cobre = 0  # quantos acertos abertos ele cobre
-                    for a, b in casas:
-                        if not dentro(a, b):
-                            possivel = False
-                            break
-                        if lado["tiros"][a][b]:
-                            if lado["tabuleiro"][a][b] == ACERTO and lado["vidas"][lado["ids"][a][b]] > 0:
-                                cobre += 1  # passa por um acerto aberto: otimo
-                            else:
-                                possivel = False  # agua ou navio afundado: impossivel
-                                break
-                    if not possivel:
-                        continue
-                    if abertos and cobre == 0:
-                        continue  # modo alvo: so posicoes que explicam os acertos
-                    peso = 10 * cobre if abertos else 1
-                    for a, b in casas:
-                        if not lado["tiros"][a][b]:
-                            P[a][b] += peso
-    return P
+                if lado["tabuleiro"][i][j] == ACERTO and not H[i][j]:
+                    for a, b in submatriz_3x3(i, j):
+                        M[a][b] = 1
+    m = vetorizar(M)
+
+    p = [0] * (TAMANHO * TAMANHO)
+    for n, tamanho in enumerate(TAMANHOS):
+        if lado["vidas"][n] == 0:
+            continue  # navio ja afundado nao conta
+        A, At = incidencia(tamanho, TAMANHO)
+        conflitos = matriz_vetor(A, m)
+        cobre = matriz_vetor(A, h)
+        if any(h):
+            w = [10 * c if x == 0 else 0 for c, x in zip(cobre, conflitos, strict=True)]
+        else:
+            w = [1 if x == 0 else 0 for x in conflitos]
+        p = [a + b for a, b in zip(p, matriz_vetor(At, w), strict=True)]
+    livres = [[int(not t) for t in linha] for linha in lado["tiros"]]  # J - T
+    return hadamard(matrizar(p, TAMANHO), livres)
 
 
 def melhor_casa(P: Matriz, lado: Lado) -> Casa:

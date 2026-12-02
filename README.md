@@ -7,14 +7,14 @@
 **Jogo de Batalha Naval no terminal, feito em Python, em que o tabuleiro, os navios e a
 inteligência do computador são construídos só com vetores e matrizes.**
 
-[![CI](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/actions/workflows/ci.yml/badge.svg)](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/actions/workflows/ci.yml)
-[![Versão](https://img.shields.io/github/v/release/matheushs1a-boop/batalha-naval-algebra-linear?label=vers%C3%A3o)](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/releases/latest)
+[![CI](https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/actions/workflows/ci.yml/badge.svg)](https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/actions/workflows/ci.yml)
+[![Versão](https://img.shields.io/github/v/release/matheushs1a-boop/algebra-linear-batalha-naval?label=vers%C3%A3o)](https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/releases/latest)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
 <img src="assets/demo.gif" alt="Demonstração de uma partida no terminal" width="720">
 
-[![Baixar o jogo](https://img.shields.io/badge/%E2%AC%87%20Baixar%20o%20jogo-Windows%20%7C%20Linux-FF6A00?style=for-the-badge)](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/releases/latest)
+[![Baixar o jogo](https://img.shields.io/badge/%E2%AC%87%20Baixar%20o%20jogo-Windows%20%7C%20Linux-FF6A00?style=for-the-badge)](https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/releases/latest)
 
 </div>
 
@@ -39,9 +39,30 @@ bibliotecas que escondam os conceitos.
 
 O repositório também tem uma versão do jogo para o navegador, em [`site/`](site/).
 
+## Problema e resultado principal
+
+Como escolher onde atirar quando só se conhece o resultado dos tiros anteriores? O mar vira um
+vetor de 64 entradas, e as posições possíveis de cada navio viram uma matriz de incidência. Em 500
+frotas sorteadas (simulação com semente fixa), o número médio de tiros até afundar tudo foi:
+
+| Estratégia | Média (± IC 95%) | Desvio-padrão |
+|---|---|---|
+| Fácil (ao acaso) | 60,19 ± 0,33 | 3,81 |
+| Médio (caça e alvo) | 42,88 ± 0,76 | 8,66 |
+| Difícil (matricial) | 30,08 ± 0,47 | 5,40 |
+| Difícil + vizinhança (só no experimento) | 26,17 ± 0,37 | 4,18 |
+
+Para reproduzir (cerca de 1 minuto, sem bibliotecas além do Python 3.10+):
+
+```bash
+python codigo/experimento.py
+```
+
+O comando lê `dados/frotas.csv` e grava tabelas e gráficos em `resultados/`.
+
 ## Baixar e jogar
 
-1. Abra a [página da última versão](https://github.com/matheushs1a-boop/batalha-naval-algebra-linear/releases/latest).
+1. Abra a [página da última versão](https://github.com/matheushs1a-boop/algebra-linear-batalha-naval/releases/latest).
 2. Baixe o arquivo do seu sistema:
    - **Windows:** `batalha-naval-windows.exe`. Dê dois cliques ou rode no terminal.
    - **Linux:** `batalha-naval-linux`. No terminal, rode `chmod +x batalha-naval-linux` e depois `./batalha-naval-linux`.
@@ -89,8 +110,9 @@ Também tem:
 | Vetor de posições | `casas_do_navio` | Navio = origem + k · (0, 1) ou (1, 0) |
 | Submatriz 3×3 | `submatriz_3x3`, `pode_colocar` | Impede navios encostados |
 | Vizinhança | `vizinhos` | Nível médio: testa as 4 vizinhas de um acerto |
-| Matriz de probabilidade | `matriz_probabilidade` | Nível difícil: atira onde cabem mais navios |
-| Contagem em matriz | `contar`, `estatisticas` | Tiros, acertos e precisão |
+| Produto matriz-vetor | `incidencia`, `matriz_probabilidade` | Nível difícil: `P = mat(Σ Aᵀw) ∘ (J − T)` |
+| Matriz de reflexão | `R`, `casas_do_navio` | Gira o navio: `R·(0, 1) = (1, 0)` |
+| Produto de Hadamard | `hadamard`, `estatisticas` | Acertos = soma de `N ∘ T` |
 
 A explicação completa, com trechos do código e desenhos, está em
 **[docs/vetores-e-matrizes.md](docs/vetores-e-matrizes.md)**.
@@ -100,8 +122,8 @@ A explicação completa, com trechos do código e desenhos, está em
 É preciso ter o Python 3.10 ou mais novo.
 
 ```bash
-git clone https://github.com/matheushs1a-boop/batalha-naval-algebra-linear.git
-cd batalha-naval-algebra-linear
+git clone https://github.com/matheushs1a-boop/algebra-linear-batalha-naval.git
+cd algebra-linear-batalha-naval
 pip install -e .          # instala o jogo e a biblioteca rich
 batalha-naval             # ou: python -m batalha_naval
 ```
@@ -110,7 +132,7 @@ Sem instalar o pacote:
 
 ```bash
 pip install -r requirements.txt
-cd src
+cd codigo
 python -m batalha_naval
 ```
 
@@ -142,17 +164,20 @@ git push origin v1.0.1
 ## Estrutura de pastas
 
 ```
-batalha-naval-algebra-linear/
-├── src/batalha_naval/       código do jogo
+algebra-linear-batalha-naval/
+├── codigo/batalha_naval/       código do jogo
 │   ├── tabuleiro.py         matrizes, vetores, posicionar navios e tiros
+│   ├── algebra.py           produtos, transposta e matriz de incidência
 │   ├── ia.py                computador: fácil, médio e difícil
 │   ├── interface.py         tela (rich), animações e entradas
 │   ├── ranking.py           ranking.json
 │   └── main.py              menu e fluxo da partida
 ├── tests/                   testes com pytest
+├── codigo/experimento.py    simulação das estratégias
 ├── docs/                    vetores e matrizes, como jogar, arquitetura
 ├── assets/                  screenshots, demo.gif e ícone
-├── data/                    ranking de exemplo
+├── dados/                   frotas do experimento e ranking de exemplo (fictício)
+├── resultados/              tabelas e gráficos gerados pelo experimento
 ├── tools/gerar_midia.py     gera as imagens a partir das telas reais
 ├── site/                    versão do jogo para o navegador
 ├── .github/workflows/       CI e Release
@@ -174,7 +199,8 @@ A arquitetura e os diagramas estão em [docs/arquitetura.md](docs/arquitetura.md
 ## Autores
 
 - **Matheus Honório Silva**, Engenharia de Software, UniCatólica do Rio Grande do Norte
-- **[Andre-Ember](https://github.com/Andre-Ember)**
+- **[Andre-Ember](https://github.com/Andre-Ember)** <!-- TODO: nome completo -->
+<!-- TODO: nome do terceiro integrante -->
 
 Quer contribuir? Leia o [CONTRIBUTING.md](CONTRIBUTING.md).
 

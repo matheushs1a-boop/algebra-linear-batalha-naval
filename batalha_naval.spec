@@ -6,8 +6,8 @@
 from PyInstaller.utils.hooks import collect_submodules
 
 a = Analysis(
-    ["src/batalha_naval/__main__.py"],
-    pathex=["src"],
+    ["codigo/batalha_naval/__main__.py"],
+    pathex=["codigo"],
     binaries=[],
     datas=[],
     hiddenimports=collect_submodules("rich"),  # a rich carrega alguns modulos so na hora

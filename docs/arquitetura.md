@@ -1,6 +1,6 @@
 # Arquitetura
 
-O jogo é um pacote Python (`src/batalha_naval/`) dividido em 5 módulos. A regra principal:
+O jogo é um pacote Python (`codigo/batalha_naval/`) dividido em 6 módulos. A regra principal:
 **só o `tabuleiro` muda as matrizes**. A `interface` só lê as matrizes para desenhar.
 
 ```mermaid
@@ -8,6 +8,7 @@ flowchart TD
     M["main.py<br/>menu, partida e turnos"]
     T["tabuleiro.py<br/>matrizes, vetores, posicionar e atirar"]
     IA["ia.py<br/>computador: fácil, médio, difícil"]
+    ALG["algebra.py<br/>produtos e matriz de incidência"]
     I["interface.py<br/>tela com rich, animações e entradas"]
     R["ranking.py<br/>ranking.json"]
     RICH[("biblioteca rich")]
@@ -18,6 +19,8 @@ flowchart TD
     M --> I
     M --> R
     IA --> T
+    IA --> ALG
+    T --> ALG
     I --> T
     I --> R
     I --> RICH
@@ -31,6 +34,7 @@ flowchart TD
 |---|---|---|
 | `tabuleiro.py` | Guarda e muda as matrizes e vetores. Não desenha nada | `criar_matriz`, `criar_lado`, `casas_do_navio`, `pode_colocar`, `posicionar_aleatorio`, `atirar`, `perdeu`, `estatisticas`, `ler_casa` |
 | `ia.py` | Escolhe o tiro do computador | `criar_memoria`, `escolher_tiro_pc`, `matriz_probabilidade`, `melhor_casa`, `atualizar_memoria_pc` |
+| `algebra.py` | Operações de matrizes e vetores, sem numpy | `matriz_vetor`, `transposta`, `hadamard`, `incidencia` |
 | `interface.py` | Desenha as telas, faz as animações e lê o teclado | `tela_jogo`, `tabela_mar`, `efeito_resultado`, `piscar_navio`, `ler_comando`, `posicionar_jogador`, `painel_menu`, `tela_final` |
 | `ranking.py` | Lê e grava o `ranking.json` | `carregar_ranking`, `salvar_no_ranking`, `top5` |
 | `main.py` | Junta tudo: menu, partida e turnos | `main`, `partida`, `executar_tiro`, `turno_computador`, `fim_de_jogo` |
@@ -85,11 +89,12 @@ tela escrita na memória.
 |---|---|
 | `test_tabuleiro.py` | Matrizes, posicionar navios, tiros, afundar, entradas |
 | `test_ia.py` | Os 3 níveis terminam sem repetir casa, a fila do médio e a matriz de probabilidade |
+| `test_algebra.py` | Operações e igualdade entre o modelo matricial e a contagem direta |
 | `test_ranking.py` | Salvar, carregar, arquivo estragado, ordenação do top 5 |
 | `test_partida.py` | Partida inteira em cada nível, com entradas erradas, e o tamanho da tela |
 
 ## Executável
 
-O `batalha_naval.spec` diz ao PyInstaller para empacotar `src/batalha_naval/__main__.py` com o
+O `batalha_naval.spec` diz ao PyInstaller para empacotar `codigo/batalha_naval/__main__.py` com o
 Python e a `rich` num arquivo só, com o ícone `assets/icon.ico`. O workflow
 `.github/workflows/release.yml` faz isso no Windows e no Linux quando uma tag `v*` é criada.

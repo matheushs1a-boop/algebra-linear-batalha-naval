@@ -12,7 +12,7 @@ A biblioteca `rich` só desenha na tela. Toda a regra do jogo está nas matrizes
 
 ## 1. O tabuleiro é uma matriz 8×8
 
-`src/batalha_naval/tabuleiro.py`
+`codigo/batalha_naval/tabuleiro.py`
 
 ```python
 def criar_matriz(valor):
@@ -90,13 +90,8 @@ vertical é `(1, 0)`. Cada casa do navio é **origem + k · direção**:
 
 ```python
 def casas_do_navio(linha, col, tamanho, horizontal):
-    casas = []
-    for k in range(tamanho):
-        if horizontal:
-            casas.append((linha, col + k))   # (linha, col) + k·(0, 1)
-        else:
-            casas.append((linha + k, col))   # (linha, col) + k·(1, 0)
-    return casas
+    d = E2 if horizontal else matriz_vetor(R, E2)  # R·(0, 1) = (1, 0)
+    return [(linha + k * d[0], col + k * d[1]) for k in range(tamanho)]
 ```
 
 ```
@@ -146,14 +141,14 @@ Para saber se alguém perdeu, basta somar o vetor de vidas: `perdeu(vidas) = sum
 ## 7. Estatísticas: contar valores numa matriz
 
 ```python
-tiros   = contar(lado["tiros"], True)        # quantos True na matriz tiros
-acertos = contar(lado["tabuleiro"], ACERTO)  # quantos X na matriz tabuleiro
+tiros   = soma_entradas(T)               # T: 1 onde já houve tiro
+acertos = soma_entradas(hadamard(N, T))  # N: 1 onde há navio
 precisao = 100 * acertos / tiros
 ```
 
 ## 8. A inteligência do computador
 
-`src/batalha_naval/ia.py`
+`codigo/batalha_naval/ia.py`
 
 ### Fácil: vetor embaralhado
 
@@ -189,7 +184,12 @@ atingida ou por um navio já afundado. Cada posição possível soma 1 em todas 
 P[i][j] = número de posições possíveis de navio que passam pela casa (i, j)
 ```
 
-Exemplo com o mar vazio (só o Destroyer, de 2 casas, num canto 4×4):
+No código, isso é um produto de matriz por vetor (`algebra.py`). Cada linha da matriz de
+incidência `A` é uma posição do navio, e cada coluna é uma das 64 casas. Com `m` = casas
+impossíveis e `h` = acertos abertos, `A·m` acha as posições proibidas, `A·h` conta os acertos
+cobertos e `Aᵀ·w` soma os pesos `w` em cada casa. No fim, `∘ (J − T)` zera as casas já atingidas.
+
+Exemplo com o mar vazio (só o Destroyer, de 2 casas, num tabuleiro reduzido 4×4):
 
 ```
  2 3 3 2

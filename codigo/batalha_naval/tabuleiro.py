@@ -15,6 +15,8 @@ import random
 import re
 from typing import Any
 
+from batalha_naval.algebra import E2, R, hadamard, matriz_vetor, soma_entradas
+
 # ============================================================
 #  CONFIGURACOES
 # ============================================================
@@ -82,13 +84,8 @@ def contar(matriz: Matriz, valor: Any) -> int:
 def casas_do_navio(linha: int, col: int, tamanho: int, horizontal: bool) -> list[Casa]:
     """VETOR com as posicoes de um navio. Cada casa e a origem + k passos
     na direcao (0, 1) se horizontal, ou (1, 0) se vertical."""
-    casas = []
-    for k in range(tamanho):
-        if horizontal:
-            casas.append((linha, col + k))
-        else:
-            casas.append((linha + k, col))
-    return casas
+    d = E2 if horizontal else matriz_vetor(R, E2)  # R gira a direcao: R.(0, 1) = (1, 0)
+    return [(linha + k * d[0], col + k * d[1]) for k in range(tamanho)]
 
 
 def submatriz_3x3(linha: int, col: int) -> list[Casa]:
@@ -222,8 +219,10 @@ def acertos_abertos(lado: Lado) -> list[Casa]:
 
 
 def estatisticas(lado_atacado: Lado) -> tuple[int, int, float]:
-    """Tiros = soma da matriz tiros; acertos = casas X na matriz tabuleiro."""
-    tiros = contar(lado_atacado["tiros"], True)
-    acertos = contar(lado_atacado["tabuleiro"], ACERTO)
+    """Tiros = soma das entradas de T; acertos = soma das entradas de N o T (Hadamard)."""
+    T = [[int(x) for x in linha] for linha in lado_atacado["tiros"]]
+    N = [[int(x != -1) for x in linha] for linha in lado_atacado["ids"]]
+    tiros = soma_entradas(T)
+    acertos = soma_entradas(hadamard(N, T))
     precisao = round(100 * acertos / tiros, 1) if tiros > 0 else 0.0
     return tiros, acertos, precisao
