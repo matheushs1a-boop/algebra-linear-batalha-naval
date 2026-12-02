@@ -1,0 +1,8 @@
+[
+  {"nome": "Ana", "dificuldade": "dificil", "rodadas": 24, "precisao": 58.3, "data": "2026-11-20"},
+  {"nome": "Bruno", "dificuldade": "medio", "rodadas": 27, "precisao": 51.9, "data": "2026-11-21"},
+  {"nome": "Carla", "dificuldade": "facil", "rodadas": 27, "precisao": 48.1, "data": "2026-11-22"},
+  {"nome": "Diego", "dificuldade": "dificil", "rodadas": 31, "precisao": 45.2, "data": "2026-11-25"},
+  {"nome": "Elisa", "dificuldade": "medio", "rodadas": 35, "precisao": 40.0, "data": "2026-11-28"},
+  {"nome": "Fabio", "dificuldade": "facil", "rodadas": 42, "precisao": 33.3, "data": "2026-11-30"}
+]
