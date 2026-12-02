@@ -42,7 +42,7 @@ pythonpath = ["src"]
 [tool.ruff]
 line-length = 110
 target-version = "py39"
-extend-exclude = ["site"]
+extend-exclude = ["site", "*.md"]  # a documentacao tem comentarios alinhados de proposito
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

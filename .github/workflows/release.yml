@@ -71,7 +71,7 @@ jobs:
       - name: Notas da versao (do CHANGELOG.md)
         run: |
           VERSAO="${GITHUB_REF_NAME#v}"
-          awk -v v="[$VERSAO]" '/^## \[/{ p = index($0, v) > 0; next } p' CHANGELOG.md > notas.md
+          awk -v v="[$VERSAO]" '/^## \[/{ p = index($0, v) > 0; next } /^\[.*\]: /{ p = 0 } p' CHANGELOG.md > notas.md
           echo "" >> notas.md
           echo "**Como jogar:** baixe o arquivo do seu sistema abaixo e abra pelo terminal." >> notas.md
           cat notas.md
