@@ -1,4 +1,18 @@
-# ranking local de cada jogador
+# ranking local de cada jogador (o exemplo fica em data/)
 ranking.json
+
+# Python
 __pycache__/
 *.pyc
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# PyInstaller: o executavel vai para a aba Releases, nao para o git
+build/
+dist/
+
+# temporarios
+_shot/

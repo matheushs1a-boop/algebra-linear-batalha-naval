@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "batalha-naval"
+version = "1.0.0"
+description = "Batalha Naval no terminal feito com vetores e matrizes (trabalho de Álgebra Linear)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "Matheus Honório Silva" },
+    { name = "Andre-Ember" },
+]
+requires-python = ">=3.9"
+dependencies = ["rich>=12"]
+keywords = ["batalha-naval", "jogo", "terminal", "matrizes", "vetores"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Environment :: Console",
+    "Natural Language :: Portuguese (Brazilian)",
+    "Topic :: Games/Entertainment :: Board Games",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5", "pyinstaller>=6"]
+
+[project.scripts]
+batalha-naval = "batalha_naval.main:main"
+
+[project.urls]
+"Código-fonte" = "https://github.com/matheushs1a-boop/batalha-naval-algebra-linear"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"
+extend-exclude = ["site"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E741"]  # permite variaveis como i, j, l
