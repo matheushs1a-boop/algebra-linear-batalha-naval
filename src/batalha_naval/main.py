@@ -7,6 +7,7 @@ Junta os outros modulos:
 from __future__ import annotations
 
 import signal
+import sys
 
 from batalha_naval import interface as tela
 from batalha_naval.ia import atualizar_memoria_pc, criar_memoria, escolher_tiro_pc
@@ -119,6 +120,9 @@ def partida(nivel: str) -> None:
 def main() -> None:
     """Menu principal. Ctrl+C sai sem mostrar erro."""
     config = {"nivel": "medio"}
+    # saida em UTF-8 mesmo quando redirecionada para arquivo no Windows (os desenhos usam █ ■ •)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
         while True:
             console.clear()

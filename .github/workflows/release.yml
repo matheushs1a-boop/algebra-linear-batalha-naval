@@ -1,0 +1,84 @@
+# Quando uma tag como v1.0.0 e criada, gera os executaveis de Windows e Linux
+# e publica uma Release com as notas tiradas do CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  executavel:
+    name: Executavel ${{ matrix.nome }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            nome: Windows
+            gerado: dist/batalha-naval.exe
+            arquivo: batalha-naval-windows.exe
+          - os: ubuntu-22.04  # glibc mais antiga: roda em mais distribuicoes Linux
+            nome: Linux
+            gerado: dist/batalha-naval
+            arquivo: batalha-naval-linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Testes antes de gerar
+        run: pytest -q
+
+      - name: Gerar executavel (PyInstaller --onefile)
+        run: pyinstaller --noconfirm batalha_naval.spec
+
+      - name: Testar se o executavel abre e fecha pelo menu
+        shell: bash
+        run: |
+          printf '5\n' | ./${{ matrix.gerado }} > saida.txt
+          cat saida.txt
+          grep -q "Ate a proxima" saida.txt
+
+      - name: Renomear
+        shell: bash
+        run: cp ${{ matrix.gerado }} ${{ matrix.arquivo }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.arquivo }}
+          path: ${{ matrix.arquivo }}
+
+  publicar:
+    name: Publicar Release
+    needs: executavel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: executaveis
+          merge-multiple: true
+
+      - name: Notas da versao (do CHANGELOG.md)
+        run: |
+          VERSAO="${GITHUB_REF_NAME#v}"
+          awk -v v="[$VERSAO]" '/^## \[/{ p = index($0, v) > 0; next } p' CHANGELOG.md > notas.md
+          echo "" >> notas.md
+          echo "**Como jogar:** baixe o arquivo do seu sistema abaixo e abra pelo terminal." >> notas.md
+          cat notas.md
+          test -s notas.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Batalha Naval ${{ github.ref_name }}
+          body_path: notas.md
+          files: executaveis/*
