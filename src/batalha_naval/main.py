@@ -6,6 +6,8 @@ Junta os outros modulos:
 
 from __future__ import annotations
 
+import signal
+
 from batalha_naval import interface as tela
 from batalha_naval.ia import atualizar_memoria_pc, criar_memoria, escolher_tiro_pc
 from batalha_naval.interface import Estado, console
@@ -137,6 +139,8 @@ def main() -> None:
                 break
         console.print("[cyan]Ate a proxima, almirante![/]")
     except (KeyboardInterrupt, EOFError):
+        # no executavel o Ctrl+C pode chegar 2 vezes; o segundo e ignorado
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         console.print("\n[grey50]Jogo encerrado.[/]")
     finally:
         console.show_cursor(True)  # garante o cursor visivel, mesmo com Ctrl+C
