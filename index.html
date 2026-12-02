@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batalha Naval — Matrizes e Vetores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;900&family=Archivo:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     PALETA: preto, cinza e laranja
+     ============================================================ */
+  :root {
+    --preto:       #000000;
+    --grafite:     #1a1a1a;
+    --grafite-2:   #242424;
+    --cinza-aco:   #3a3a3a;
+    --cinza:       #9a9a9a;
+    --gelo:        #ececec;
+    --laranja:     #ff6a00;
+    --laranja-esc: #a84600;
+
+    --fonte-titulo: "Big Shoulders Stencil Display", Impact, sans-serif;
+    --fonte-texto:  "Archivo", "Segoe UI", Arial, sans-serif;
+    --fonte-mat:    "JetBrains Mono", Consolas, monospace;
+
+    --cel: 36px;   /* tamanho de cada casa do tabuleiro */
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--gelo); background-color: var(--preto);
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 36px 36px;
+    font-family: var(--fonte-texto); font-size: 17px; line-height: 1.55;
+  }
+  button { font-family: inherit; font-size: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+  kbd {
+    font-family: var(--fonte-mat); font-size: .85em; padding: 1px 6px;
+    border: 1px solid var(--cinza-aco); border-bottom-width: 2px; border-radius: 3px; color: var(--gelo);
+  }
+
+  /* Botões */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 2px; padding: 10px 16px; font-weight: 600; cursor: pointer;
+    background: var(--grafite); color: var(--gelo); border: 1px solid var(--cinza-aco);
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--cinza); }
+  .btn:disabled { color: #5a5a5a; cursor: not-allowed; }
+  .btn-laranja { background: var(--laranja); color: var(--preto); border-color: var(--laranja); }
+  .btn-laranja:hover:not(:disabled) { background: var(--gelo); border-color: var(--gelo); }
+  .btn-grande { padding: 15px 26px; font-size: 1.05rem; }
+
+  /* ============================================================
+     TELA INICIAL
+     ============================================================ */
+  #inicio {
+    min-height: calc(100vh - 56px); display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center; gap: 48px; padding: 48px 6vw;
+  }
+  .titulo {
+    font-family: var(--fonte-titulo); font-weight: 900; text-transform: uppercase;
+    font-size: clamp(4rem, 11vw, 9.5rem); line-height: .82; margin: 0; letter-spacing: .01em;
+  }
+  .titulo span { display: block; color: var(--laranja); }
+  .subtitulo { max-width: 34ch; color: var(--cinza); font-size: 1.15rem; margin: 28px 0 36px; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 14px; }
+
+  /* ---------- Radar ---------- */
+  .sonar-wrap { display: flex; justify-content: center; }
+  .sonar-painel { width: min(520px, 88vw); }
+  .radar { position: relative; width: 100%; aspect-ratio: 1; }
+  .radar svg.escala { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .radar svg text { font-family: var(--fonte-mat); font-size: 11px; fill: var(--cinza); }
+  .radar .tela {
+    position: absolute; inset: 7%; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle, #161616 0%, #080808 72%);
+    box-shadow: inset 0 0 0 1px var(--cinza-aco), 0 0 60px rgba(255,106,0,.08);
+  }
+  .grade-sonar { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); font-family: var(--fonte-mat); }
+  .grade-sonar .c {
+    display: flex; align-items: center; justify-content: center; color: #4a4a4a;
+    font-size: clamp(.7rem, 1.9vw, 1rem); border-right: 1px solid #141414; border-bottom: 1px solid #141414;
+  }
+  .grade-sonar .c.zero { color: var(--gelo); }
+  .grade-sonar .c.um   { color: var(--laranja); font-weight: 700; text-shadow: 0 0 8px rgba(255,106,0,.9); }
+  .feixe {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(from 0deg, transparent 0 72%, rgba(255,106,0,.06) 80%, rgba(255,106,0,.42) 100%);
+  }
+  .feixe::after {   /* linha do laser: borda da frente do feixe */
+    content: ""; position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: 50%;
+    background: linear-gradient(to top, rgba(255,106,0,.2), var(--laranja));
+    box-shadow: 0 0 10px var(--laranja);
+  }
+  .anel, .eixo { position: absolute; pointer-events: none; }
+  .anel { border: 1px solid rgba(255,255,255,.08); border-radius: 50%; }
+  .eixo { background: rgba(255,255,255,.07); }
+  .eixo.h { left: 0; right: 0; top: 50%; height: 1px; }
+  .eixo.v { top: 0; bottom: 0; left: 50%; width: 1px; }
+  .centro { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--laranja); border-radius: 50%; }
+
+  .leituras {
+    display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px;
+    border: 1px solid var(--cinza-aco); background: rgba(26,26,26,.7);
+  }
+  .leituras div { padding: 10px 14px; font-size: .8rem; color: var(--cinza); }
+  .leituras div + div { border-left: 1px solid var(--cinza-aco); }
+  .leituras b { display: block; font-family: var(--fonte-mat); font-size: 1.15rem; color: var(--gelo); font-weight: 400; }
+  .leituras b.lar { color: var(--laranja); }
+
+  /* ---------- Faixa superior e detalhes da tela inicial ---------- */
+  .topo {
+    display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+    padding: 14px 6vw; border-bottom: 1px solid var(--cinza-aco); background: rgba(0,0,0,.85);
+    font-size: .9rem; color: var(--cinza); position: relative; z-index: 2;
+  }
+  .topo nav { display: flex; gap: 24px; }
+  .topo a { color: var(--gelo); text-decoration: none; }
+  .topo a:hover { color: var(--laranja); }
+  .marca { font-family: var(--fonte-titulo); font-weight: 900; font-size: 1.3rem; color: var(--gelo); text-transform: uppercase; }
+  .marca span { color: var(--laranja); }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fonte-mat); font-size: .8rem; }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--laranja); animation: pulso 1.6s ease-in-out infinite; }
+  @keyframes pulso { 50% { opacity: .25; } }
+
+  .frota-preview { margin-top: 44px; border-top: 1px solid var(--cinza-aco); padding-top: 18px; max-width: 460px; }
+  .frota-preview h3 { margin: 0 0 12px; font-size: .95rem; color: var(--cinza); font-weight: 400; }
+  .frota-preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .frota-preview li { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 12px; font-size: .92rem; }
+  .frota-preview .blocos { display: flex; gap: 3px; }
+  .frota-preview .blocos i { width: 18px; height: 10px; background: #5c5c5c; }
+  .frota-preview .blocos i:first-child { background: var(--laranja); }
+  .frota-preview .vet { font-family: var(--fonte-mat); font-size: .8rem; color: var(--cinza); }
+
+  .rodape {
+    border-top: 1px solid var(--cinza-aco); padding: 28px 6vw; display: flex; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; color: var(--cinza); font-size: .88rem;
+  }
+  .rodape code { font-family: var(--fonte-mat); color: var(--laranja); }
+  body.jogando .topo, body.jogando .rodape { display: none; }
+
+  /* ---------- Tela de tutorial (abre pelo botão "Como jogar") ---------- */
+  #tutorial { display: none; }
+  body.tutorial #tutorial { display: block; }
+  body.tutorial .topo, body.tutorial #inicio { display: none; }
+  .barra-tutorial {
+    position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 20px;
+    padding: 14px 6vw; background: rgba(0,0,0,.92); border-bottom: 1px solid var(--cinza-aco);
+  }
+  .voltar {
+    display: inline-flex; align-items: center; gap: 10px; background: none; border: 1px solid var(--cinza-aco);
+    color: var(--gelo); padding: 8px 16px 8px 12px; border-radius: 2px; cursor: pointer; font-weight: 600;
+  }
+  .voltar:hover { border-color: var(--laranja); color: var(--laranja); }
+  .voltar svg { width: 20px; height: 20px; }
+  .barra-tutorial .marca { margin-left: auto; }
+  #tutorial [id] { scroll-margin-top: 92px; }
+  .tutorial-abas { display: flex; gap: 22px; }
+  .tutorial-abas a { color: var(--cinza); text-decoration: none; font-size: .95rem; }
+  .tutorial-abas a:hover { color: var(--laranja); }
+
+  .secao {
+    border-top: 1px solid var(--cinza-aco);
+    padding: 88px 6vw;
+    scroll-margin-top: 72px;
+    background: linear-gradient(180deg, rgba(10,10,10,.78) 0%, rgba(0,0,0,.62) 100%);
+  }
+  .secao-topo {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 20px 40px; margin-bottom: 44px; padding-bottom: 24px;
+    border-bottom: 1px solid var(--grafite-2);
+  }
+  .secao-etiqueta {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--fonte-mat); font-size: .78rem; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--laranja); margin-bottom: 10px;
+  }
+  .secao-etiqueta::before {
+    content: ""; width: 22px; height: 2px; background: var(--laranja);
+  }
+  .secao h2 {
+    font-family: var(--fonte-titulo); font-weight: 900; font-size: clamp(2.4rem, 4.4vw, 3.6rem);
+    line-height: .92; margin: 0; text-transform: uppercase; letter-spacing: .015em;
+  }
+  .secao-lead {
+    margin: 0; color: var(--cinza); max-width: 48ch; font-size: .98rem;
+  }
+
+  /* Barra rápida de etapas */
+  .trilha-etapas {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 36px;
+  }
+  .trilha-etapas a {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: rgba(26,26,26,.78); border: 1px solid var(--cinza-aco); border-radius: 2px;
+    text-decoration: none; color: var(--gelo); transition: border-color .18s, background .18s;
+  }
+  .trilha-etapas a:hover { border-color: var(--laranja); background: rgba(255,106,0,.09); }
+  .trilha-etapas .num {
+    font-family: var(--fonte-titulo); font-weight: 900; font-size: 1.85rem; line-height: 1;
+    color: var(--laranja); min-width: 24px;
+  }
+  .trilha-etapas span strong { display: block; font-size: .95rem; line-height: 1.2; }
+  .trilha-etapas span small { display: block; font-size: .78rem; color: var(--cinza); font-family: var(--fonte-mat); }
+
+  /* Cards detalhados de passo a passo */
+  .etapas { display: grid; gap: 36px; }
+  .etapa {
+    display: grid; grid-template-columns: minmax(320px, .92fr) minmax(0, 1.28fr);
+    gap: 36px; align-items: start; padding: 32px; scroll-margin-top: 76px;
+    background: rgba(18,18,18,.9); border: 1px solid var(--cinza-aco);
+    border-left: 4px solid var(--laranja); border-radius: 2px;
+    box-shadow: 0 18px 42px rgba(0,0,0,.45);
+  }
+  .etapa-cabecalho { display: flex; align-items: baseline; gap: 16px; margin-bottom: 12px; }
+  .etapa-num {
+    font-family: var(--fonte-titulo); font-weight: 900; font-size: 3.6rem; line-height: .82;
+    color: var(--laranja); flex-shrink: 0;
+  }
+  .etapa-tag {
+    display: inline-block; font-family: var(--fonte-mat); font-size: .74rem;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--cinza); margin-bottom: 4px;
+  }
+  .etapa h3 {
+    margin: 0; font-family: var(--fonte-titulo); font-weight: 700;
+    font-size: 2rem; line-height: .96; text-transform: uppercase; color: var(--gelo);
+  }
+  .etapa-resumo { margin: 0 0 20px; color: var(--cinza); font-size: .98rem; }
+
+  /* Lista numerada sincronizada com os pinos da imagem */
+  .anotacoes { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 10px; }
+  .anotacoes li {
+    display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start;
+    padding: 10px 12px; background: rgba(0,0,0,.42); border: 1px solid var(--grafite-2);
+    border-radius: 2px; font-size: .92rem; color: var(--cinza);
+    transition: border-color .16s, background .16s;
+  }
+  .anotacoes li:hover, .anotacoes li.ativo {
+    border-color: var(--laranja); background: rgba(255,106,0,.08); color: var(--gelo);
+  }
+  .anotacoes li strong { color: var(--gelo); display: block; font-size: .95rem; margin-bottom: 2px; }
+  .anotacoes .badge-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--laranja); color: var(--preto);
+    font-family: var(--fonte-mat); font-weight: 700; font-size: .82rem;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .atalhos {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; padding-top: 14px;
+    border-top: 1px solid var(--grafite-2); font-size: .84rem; color: var(--cinza);
+  }
+  .atalhos span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Moldura das imagens de referência reais do site */
+  .ref-quadro {
+    background: #080808; border: 1px solid var(--cinza-aco); border-radius: 2px;
+    overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,.55);
+  }
+  .ref-barra {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 14px; background: var(--grafite); border-bottom: 1px solid var(--cinza-aco);
+    font-family: var(--fonte-mat); font-size: .76rem; color: var(--cinza);
+  }
+  .ref-titulo { display: inline-flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: .06em; }
+  .ref-titulo::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--laranja);
+  }
+  .btn-zoom {
+    background: none; border: 1px solid var(--cinza-aco); color: var(--gelo);
+    font-family: var(--fonte-mat); font-size: .74rem; padding: 3px 9px; border-radius: 2px;
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .btn-zoom:hover { border-color: var(--laranja); color: var(--laranja); }
+  .ref-palco { position: relative; background: #000; cursor: zoom-in; }
+  .ref-palco img { display: block; width: 100%; height: auto; }
+  .ref-legenda {
+    padding: 10px 14px; border-top: 1px solid var(--grafite-2);
+    font-size: .83rem; color: var(--cinza); background: rgba(20,20,20,.9);
+  }
+  .ref-legenda strong { color: var(--gelo); }
+
+  /* Pinos numerados sobre a imagem de referência */
+  .pino {
+    position: absolute; transform: translate(-50%, -50%);
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--laranja); color: var(--preto);
+    border: 2px solid var(--preto);
+    box-shadow: 0 0 0 2px var(--laranja), 0 4px 12px rgba(0,0,0,.75);
+    font-family: var(--fonte-mat); font-weight: 700; font-size: .82rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 2; padding: 0;
+    transition: transform .16s, background .16s, color .16s;
+  }
+  .pino:hover, .pino.ativo {
+    transform: translate(-50%, -50%) scale(1.22);
+    background: var(--gelo); color: var(--preto);
+    box-shadow: 0 0 0 3px var(--laranja), 0 0 20px rgba(255,106,0,.85);
+    z-index: 4;
+  }
+
+  /* Dicionário visual das casas do tabuleiro */
+  .guia-simbolos {
+    margin-top: 40px; padding: 26px 28px;
+    background: rgba(18,18,18,.9); border: 1px solid var(--cinza-aco); border-radius: 2px;
+  }
+  .guia-simbolos-topo {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 20px;
+  }
+  .guia-simbolos h3 {
+    margin: 0; font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.7rem;
+    text-transform: uppercase; letter-spacing: .02em;
+  }
+  .guia-simbolos-topo span { font-family: var(--fonte-mat); font-size: .8rem; color: var(--cinza); }
+  .simbolos-grade {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  .simbolo-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    background: rgba(0,0,0,.45); border: 1px solid var(--grafite-2); border-radius: 2px;
+  }
+  .mini-casa {
+    width: 34px; height: 34px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1rem; border: 1px solid var(--cinza-aco);
+    background: var(--grafite); color: var(--preto);
+  }
+  .mini-casa.navio       { background: #626262; }
+  .mini-casa.previa-ok   { background: #8a8a8a; }
+  .mini-casa.previa-ruim { background: #5a2000; color: var(--gelo); }
+  .mini-casa.acerto      { background: var(--laranja); }
+  .mini-casa.afundado    { background: var(--laranja-esc); color: var(--gelo); }
+  .mini-casa.erro        { background: #0a0a0a; color: var(--cinza); }
+  .mini-casa.ultimo      { background: var(--laranja); box-shadow: inset 0 0 0 3px var(--gelo); }
+  .mini-casa.dica-alvo   { background: #301500; box-shadow: inset 0 0 0 3px var(--laranja); }
+  .simbolo-item strong { display: block; font-size: .9rem; color: var(--gelo); line-height: 1.2; }
+  .simbolo-item small { display: block; font-size: .78rem; color: var(--cinza); margin-top: 2px; line-height: 1.3; }
+
+  /* Seção de Álgebra Linear com referências do painel ao vivo */
+  .conceitos-grade {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px;
+  }
+  .conceito {
+    display: flex; flex-direction: column; padding: 28px;
+    background: rgba(18,18,18,.92); border: 1px solid var(--cinza-aco);
+    border-top: 3px solid var(--laranja); border-radius: 2px;
+    box-shadow: 0 16px 36px rgba(0,0,0,.42);
+  }
+  .conceito-topo {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 12px; font-family: var(--fonte-mat); font-size: .76rem; color: var(--cinza);
+  }
+  .conceito-idx { color: var(--laranja); font-weight: 700; letter-spacing: .08em; }
+  .conceito h3 {
+    margin: 0 0 10px; font-family: var(--fonte-titulo); font-weight: 700;
+    font-size: 1.95rem; line-height: .96; text-transform: uppercase;
+  }
+  .conceito > p { margin: 0 0 16px; color: var(--cinza); font-size: .95rem; }
+  .formula {
+    font-family: var(--fonte-mat); font-size: .92rem; color: var(--laranja); background: #0d0d0d;
+    padding: 12px 14px; border: 1px solid var(--grafite-2); border-left: 3px solid var(--laranja);
+    white-space: pre-wrap; overflow-x: auto; margin-bottom: 14px;
+  }
+  .glossario {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 20px; padding: 0;
+    list-style: none; font-size: .83rem; color: var(--cinza);
+  }
+  .glossario code { font-family: var(--fonte-mat); color: var(--gelo); background: var(--grafite); padding: 1px 5px; border-radius: 2px; }
+  .conceito .ref-quadro { margin-top: auto; }
+  .conceito .ref-palco img { max-height: 410px; object-fit: contain; object-position: center; background: #050505; }
+
+  /* Banner de chamada final */
+  .cta-banner {
+    margin-top: 48px; padding: 34px 36px;
+    background: linear-gradient(135deg, rgba(255,106,0,.12) 0%, rgba(22,22,22,.95) 55%);
+    border: 1px solid var(--cinza-aco); border-left: 4px solid var(--laranja); border-radius: 2px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .cta-banner h3 {
+    margin: 0 0 6px; font-family: var(--fonte-titulo); font-weight: 900;
+    font-size: clamp(1.9rem, 3vw, 2.5rem); line-height: .95; text-transform: uppercase;
+  }
+  .cta-banner p { margin: 0; color: var(--cinza); font-size: .95rem; max-width: 56ch; }
+  .cta-final { margin-top: 0; }
+
+  /* Lightbox para ampliar imagens de referência */
+  dialog#dlg-zoom {
+    max-width: min(1160px, 94vw); width: auto; padding: 0;
+    background: #0d0d0d; border: 1px solid var(--cinza-aco); border-top: 4px solid var(--laranja);
+  }
+  dialog#dlg-zoom::backdrop { background: rgba(0,0,0,.88); }
+  .zoom-topo {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 20px; background: var(--grafite); border-bottom: 1px solid var(--cinza-aco);
+  }
+  .zoom-topo h3 {
+    margin: 0; font-family: var(--fonte-titulo); font-size: 1.55rem; text-transform: uppercase;
+    letter-spacing: .02em; color: var(--gelo);
+  }
+  .zoom-corpo { padding: 16px; background: #000; text-align: center; }
+  .zoom-corpo img { max-width: 100%; max-height: 74vh; width: auto; height: auto; display: block; margin: 0 auto; border: 1px solid var(--grafite-2); }
+  .zoom-legenda {
+    padding: 14px 20px; margin: 0; background: var(--grafite); border-top: 1px solid var(--cinza-aco);
+    font-size: .92rem; color: var(--cinza);
+  }
+
+  /* ============================================================
+     TELA DO JOGO
+     ============================================================ */
+  #jogo { display: none; padding: 20px 4vw 64px; }
+  body.jogando #inicio, body.jogando #tutorial { display: none; }
+  body.jogando #jogo { display: block; }
+
+  .barra {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; border-bottom: 1px solid var(--cinza-aco); padding-bottom: 14px;
+  }
+  .logo {
+    font-family: var(--fonte-titulo); font-weight: 900; font-size: 1.9rem; line-height: 1;
+    text-transform: uppercase; background: none; border: 0; cursor: pointer; padding: 4px 0;
+  }
+  .logo span { color: var(--laranja); }
+  .placar { display: flex; gap: 28px; font-family: var(--fonte-mat); font-size: .9rem; color: var(--cinza); }
+  .placar b { display: block; font-size: 1.3rem; color: var(--gelo); line-height: 1.1; }
+
+  /* Faixa de instrução: diz SEMPRE o que fazer agora */
+  .faixa {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    margin: 20px 0 22px; padding: 14px 18px; background: var(--grafite); border-left: 4px solid var(--laranja);
+  }
+  #instrucao { font-size: 1.15rem; font-weight: 600; margin: 0; }
+  #instrucao small { display: block; font-weight: 400; font-size: .9rem; color: var(--cinza); margin-top: 2px; }
+  .faixa .ferramentas { display: flex; flex-wrap: wrap; gap: 10px; }
+  .faixa.pc-pensando { border-left-color: var(--cinza); }
+  .faixa.pc-pensando #instrucao::after { content: ""; display: inline-block; width: 1ch; animation: pontos 1s steps(4) infinite; }
+  @keyframes pontos { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  body:not(.posicionando) .so-posicionar { display: none; }
+  body:not(.exibicao) .so-exibicao { display: none; }
+  .faixa select {
+    background: var(--grafite); color: var(--gelo); border: 1px solid var(--cinza-aco); border-radius: 2px;
+    padding: 9px 10px; font: inherit; font-size: .95rem; cursor: pointer;
+  }
+  .faixa label { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--cinza); }
+  .selo-exib {
+    display: none; margin-left: 12px; padding: 3px 10px; border: 1px solid var(--laranja); color: var(--laranja);
+    font-family: var(--fonte-mat); font-size: .8rem; vertical-align: middle;
+  }
+  body.exibicao .selo-exib { display: inline-block; }
+  .caixa-dica ol { margin: 6px 0 0; padding-left: 20px; font-size: .9rem; color: var(--cinza); }
+  .caixa-dica ol li { margin-bottom: 6px; }
+  .caixa-dica ol code { font-family: var(--fonte-mat); color: var(--gelo); font-size: .85rem; }
+
+  .arena { display: grid; grid-template-columns: auto auto minmax(250px, 1fr); gap: 40px; align-items: start; }
+
+  .bloco { padding: 14px; border: 1px solid transparent; transition: border-color .2s; }
+  .bloco.ativo { border-color: var(--laranja); }
+  .bloco-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .bloco h2 { font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.6rem; margin: 0; text-transform: uppercase; }
+  .mira { font-family: var(--fonte-mat); font-size: .9rem; color: var(--laranja); min-height: 1.4em; }
+
+  table.mar { border-collapse: collapse; }
+  table.mar th { width: var(--cel); height: 24px; color: var(--cinza); font-weight: 400; font-family: var(--fonte-mat); font-size: .8rem; }
+  table.mar td { padding: 0; border: 1px solid var(--cinza-aco); }
+  .casa {
+    display: block; width: var(--cel); height: var(--cel); border: 0; padding: 0;
+    background: var(--grafite); color: var(--preto); font-weight: 700; font-size: 1.15rem; cursor: default;
+  }
+  .casa:focus-visible { outline-offset: -3px; }
+  .casa.navio      { background: #626262; }
+  .casa.acerto     { background: var(--laranja); }
+  .casa.afundado   { background: var(--laranja-esc); color: var(--gelo); }
+  .casa.erro       { background: #0a0a0a; color: var(--cinza); }
+  .casa.revelado   { background: #626262; box-shadow: inset 0 0 0 2px var(--laranja); }
+  .casa.previa-ok  { background: #8a8a8a; }
+  .casa.previa-ruim{ background: #5a2000; }
+  .casa.ultimo     { box-shadow: inset 0 0 0 3px var(--gelo); }
+  .casa.alvo       { cursor: crosshair; }
+  .casa.alvo:hover { background: var(--grafite-2); box-shadow: inset 0 0 0 2px var(--laranja); }
+  .posicionando #mar-jogador .casa { cursor: pointer; }
+
+  /* Frota (status dos navios) */
+  .frota { list-style: none; padding: 0; margin: 14px 0 0; font-size: .92rem; }
+  .frota li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px; color: var(--cinza); }
+  .frota li.atual { background: var(--grafite); color: var(--gelo); box-shadow: inset 3px 0 0 var(--laranja); }
+  .frota li.feito .nome::after { content: " ✓"; color: var(--laranja); }
+  .frota li.afundou .nome { text-decoration: line-through; color: #666; }
+  .pips { display: flex; gap: 3px; }
+  .pip { width: 12px; height: 12px; background: #555; }
+  .pip.dano { background: var(--laranja); }
+  .afundou .pip { background: var(--laranja-esc); }
+  .vetor-vidas { font-family: var(--fonte-mat); font-size: .85rem; color: var(--cinza); margin-top: 8px; }
+
+  /* Diário de bordo */
+  .lateral h3 { margin: 14px 0 8px; font-size: 1rem; }
+  #diario { list-style: none; margin: 0; padding: 0 8px 0 0; max-height: 360px; overflow-y: auto; font-size: .92rem;
+            scrollbar-width: thin; scrollbar-color: var(--cinza-aco) transparent; }
+  #diario li { padding: 7px 0; border-bottom: 1px solid var(--grafite-2); color: var(--cinza); }
+  #diario li:first-child { color: var(--gelo); }
+  #diario .quem { font-weight: 700; }
+  #diario .quem.voce { color: var(--laranja); }
+  #diario .vazio { color: #666; }
+
+  .legenda { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; font-size: .85rem; color: var(--cinza); }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i {
+    width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+    font-style: normal; font-weight: 700; font-size: .75rem; border: 1px solid var(--cinza-aco);
+  }
+
+  /* Painel de álgebra linear */
+  details#algebra { margin-top: 44px; border-top: 1px solid var(--cinza-aco); padding-top: 20px; }
+  details#algebra summary {
+    cursor: pointer; font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.9rem; text-transform: uppercase;
+    list-style: none;
+  }
+  details#algebra summary::-webkit-details-marker { display: none; }
+  details#algebra summary::before { content: "+ "; color: var(--laranja); }
+  details#algebra[open] summary::before { content: "− "; }
+  .grade-alg { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 16px; }
+  .grade-alg h3 { font-size: 1rem; margin: 18px 0 8px; }
+  pre {
+    background: var(--grafite); padding: 12px 14px; margin: 0; overflow-x: auto;
+    font-family: var(--fonte-mat); font-size: .86rem; line-height: 1.45; color: var(--gelo);
+    border-left: 3px solid var(--laranja);
+  }
+  .explica { color: var(--cinza); font-size: .92rem; max-width: 60ch; }
+
+  /* Diálogos */
+  dialog {
+    background: var(--grafite); color: var(--gelo); border: 1px solid var(--cinza-aco);
+    border-top: 4px solid var(--laranja); padding: 28px 32px; max-width: 440px; width: 90vw;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.75); }
+  dialog h2 { font-family: var(--fonte-titulo); font-weight: 900; font-size: 2.8rem; line-height: 1; margin: 0 0 10px; text-transform: uppercase; }
+  dialog p { color: var(--cinza); margin: 0 0 20px; }
+  .stats-fim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; font-size: .85rem; color: var(--cinza); }
+  .stats-fim b { display: block; font-size: 1.6rem; color: var(--gelo); font-family: var(--fonte-mat); }
+  .dialog-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* ============================================================
+     RESPONSIVO E ACESSIBILIDADE
+     ============================================================ */
+  @media (max-width: 1180px) {
+    .arena { grid-template-columns: auto auto; }
+    .lateral { grid-column: 1 / -1; }
+    .etapa { grid-template-columns: 1fr; }
+    .trilha-etapas { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 900px) {
+    #inicio { grid-template-columns: 1fr; padding-top: 36px; }
+    .conceitos-grade, .grade-alg { grid-template-columns: 1fr; }
+    .topo nav { display: none; }
+    .arena { grid-template-columns: 1fr; }
+    .secao { padding: 56px 5vw; }
+    .etapa { padding: 22px; gap: 24px; }
+    .cta-banner { padding: 26px 22px; }
+    .simbolos-grade { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    :root { --cel: calc((100vw - 8vw - 30px) / 11); }
+    .bloco { padding: 8px 0; }
+    table.mar th { font-size: .7rem; }
+    .placar { gap: 16px; }
+    .frota-preview li { grid-template-columns: 110px 1fr; }
+    .frota-preview .vet { display: none; }
+    .trilha-etapas { grid-template-columns: 1fr; }
+    .simbolos-grade { grid-template-columns: 1fr; }
+    .pino { width: 22px; height: 22px; font-size: .72rem; }
+    .conceito { padding: 20px; }
+    .guia-simbolos { padding: 20px 16px; }
+  }
+  /* Caixa de dicas */
+  .caixa-dica { background: var(--grafite); border-left: 4px solid var(--laranja); padding: 16px 18px; margin-bottom: 26px; }
+  .caixa-dica h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .caixa-dica .sub { margin: 0 0 12px; font-size: .88rem; color: var(--cinza); }
+  .caixa-dica .enunciado { margin: 0 0 10px; }
+  .caixa-dica pre { margin: 0 0 12px; border-left-color: var(--cinza-aco); background: #0d0d0d; }
+  .resposta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--fonte-mat); font-size: 1.1rem; }
+  .resposta input {
+    width: 58px; padding: 8px; background: #0d0d0d; color: var(--gelo); border: 1px solid var(--cinza-aco);
+    font-family: var(--fonte-mat); font-size: 1rem; text-align: center; border-radius: 2px;
+  }
+  .resposta input:focus { border-color: var(--laranja); outline: none; }
+  .resposta .btn { margin-left: 8px; font-family: var(--fonte-texto); font-size: 1rem; }
+  .resposta input { -moz-appearance: textfield; appearance: textfield; }
+  .resposta input::-webkit-outer-spin-button, .resposta input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .caixa-dica .ajuda { font-size: .82rem; color: var(--cinza); margin: 10px 0 0; }
+  .caixa-dica .certo { color: var(--laranja); font-weight: 600; margin: 0 0 6px; }
+  .caixa-dica .errado { color: var(--gelo); font-weight: 600; margin: 0 0 6px; }
+  .caixa-dica .conta { font-family: var(--fonte-mat); font-size: .85rem; color: var(--cinza); margin: 0 0 6px; }
+  .caixa-dica .espera { font-size: .88rem; color: var(--cinza); margin: 8px 0 0; }
+  .casa.dica { box-shadow: inset 0 0 0 3px var(--laranja); animation: pisca-dica 1s ease-in-out infinite; }
+  @keyframes pisca-dica { 50% { background: #4a2000; } }
+  #diario .quem.dica { color: var(--gelo); text-decoration: underline var(--laranja) 2px; }
+
+  /* Seletor de nível */
+  .nivel { margin: -12px 0 30px; }
+  .nivel-rotulo { display: block; font-size: .9rem; color: var(--cinza); margin-bottom: 8px; }
+  .nivel-opcoes { display: inline-flex; border: 1px solid var(--cinza-aco); background: rgba(26,26,26,.8); }
+  .nivel-opcoes button {
+    background: none; border: 0; padding: 10px 22px; color: var(--cinza); cursor: pointer; font-weight: 600;
+  }
+  .nivel-opcoes button + button { border-left: 1px solid var(--cinza-aco); }
+  .nivel-opcoes button:hover { color: var(--gelo); }
+  .nivel-opcoes button[aria-checked="true"] { background: var(--gelo); color: var(--preto); }
+  .nivel-desc { margin: 8px 0 0; font-size: .9rem; color: var(--cinza); max-width: 46ch; min-height: 2.9em; }
+  .selo-nivel {
+    margin-left: 8px; padding: 3px 10px; border: 1px solid var(--cinza-aco); color: var(--gelo);
+    font-family: var(--fonte-mat); font-size: .8rem; vertical-align: middle; display: inline-block;
+  }
+  .niveis-tabela { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .niveis-tabela th, .niveis-tabela td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--cinza-aco); vertical-align: top; }
+  .niveis-tabela thead th { color: var(--cinza); font-weight: 400; font-size: .85rem; }
+  .niveis-tabela tbody th { font-family: var(--fonte-titulo); font-size: 1.5rem; text-transform: uppercase; color: var(--laranja); white-space: nowrap; }
+  .niveis-tabela td { color: var(--cinza); }
+  .niveis-tabela code { font-family: var(--fonte-mat); color: var(--gelo); font-size: .88rem; }
+  /* Telas baixas: compacta a tela inicial para caber sem rolar */
+  @media (min-width: 901px) and (max-height: 980px) {
+    #inicio .titulo { font-size: clamp(3.5rem, 8.5vw, 7.5rem); }
+    #inicio .subtitulo { margin: 18px 0 24px; }
+    .frota-preview { margin-top: 24px; padding-top: 12px; }
+    .frota-preview ul { gap: 3px; }
+  }
+  @media (max-width: 760px) { .niveis-tabela thead { display: none; } .niveis-tabela tr, .niveis-tabela th, .niveis-tabela td { display: block; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status::before, .faixa.pc-pensando #instrucao::after, .casa.dica { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     TELA INICIAL
+     ============================================================ -->
+<header class="topo">
+  <span class="marca">Batalha <span>Naval</span></span>
+  <nav aria-label="Seções">
+    <a href="#tutorial" data-tutorial="como-jogar">Como jogar</a>
+    <a href="#tutorial" data-tutorial="niveis">Níveis</a>
+    <a href="#tutorial" data-tutorial="conceitos">A matemática</a>
+  </nav>
+  <span class="status">sonar ativo</span>
+</header>
+
+<section id="inicio">
+  <div>
+    <h1 class="titulo">Batalha<span>Naval</span></h1>
+    <p class="subtitulo">
+      Afunde a frota do computador num mar 10×10. Cada tiro é um vetor,
+      cada navio é uma reta e o oceano inteiro é uma matriz.
+    </p>
+    <div class="nivel">
+      <span class="nivel-rotulo" id="nivel-rotulo">Nível de dificuldade</span>
+      <div class="nivel-opcoes" role="radiogroup" aria-labelledby="nivel-rotulo">
+        <button role="radio" data-nivel="facil">Fácil</button>
+        <button role="radio" data-nivel="medio">Médio</button>
+        <button role="radio" data-nivel="dificil">Difícil</button>
+      </div>
+      <p class="nivel-desc" id="nivel-desc"></p>
+    </div>
+    <div class="acoes">
+      <button class="btn btn-laranja btn-grande" data-comecar>Começar partida</button>
+      <button class="btn btn-grande" data-exibicao>Assistir exibição</button>
+      <button class="btn btn-grande" data-tutorial="como-jogar">Como jogar</button>
+    </div>
+    <div class="frota-preview">
+      <h3>Frota de cada lado</h3>
+      <ul id="frota-preview"></ul>
+    </div>
+  </div>
+  <div class="sonar-wrap">
+    <div class="sonar-painel">
+      <div class="radar" aria-hidden="true">
+        <svg class="escala" id="escala-radar" viewBox="0 0 100 100"></svg>
+        <div class="tela" id="tela-radar">
+          <div class="grade-sonar" id="grade-sonar"></div>
+          <div class="eixo h"></div><div class="eixo v"></div>
+          <div class="anel" style="inset:16.6%"></div>
+          <div class="anel" style="inset:33.3%"></div>
+          <div class="feixe" id="feixe"></div>
+          <div class="centro"></div>
+        </div>
+      </div>
+      <div class="leituras">
+        <div><b id="ler-rumo">000°</b>rumo do feixe</div>
+        <div><b id="ler-contatos" class="lar">0</b>contatos na volta</div>
+        <div><b id="ler-total">Σ n<sub>ij</sub> = 0</b>casas com navio</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TELA DE TUTORIAL
+     ============================================================ -->
+<div id="tutorial">
+<div class="barra-tutorial">
+  <button class="voltar" id="btn-tutorial-voltar" aria-label="Voltar para a tela inicial">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
+      <path d="M20 12H5M11 5l-7 7 7 7"/>
+    </svg>
+    Voltar
+  </button>
+  <nav class="tutorial-abas" aria-label="Partes do tutorial">
+    <a href="#como-jogar">Como jogar</a>
+    <a href="#niveis">Níveis</a>
+    <a href="#conceitos">A matemática</a>
+  </nav>
+  <span class="marca">Batalha <span>Naval</span></span>
+</div>
+
+<section class="secao" id="como-jogar">
+  <div class="secao-topo">
+    <div>
+      <span class="secao-etiqueta">Manual ilustrado · 04 etapas</span>
+      <h2>Como jogar</h2>
+    </div>
+    <p class="secao-lead">
+      Veja abaixo telas reais do jogo explicadas ponto a ponto. Passe o mouse sobre os itens numerados para localizar cada controle na imagem ou clique em qualquer captura para ampliar.
+    </p>
+  </div>
+
+  <nav class="trilha-etapas" aria-label="Etapas do tutorial">
+    <a href="#etapa-1"><span class="num">01</span><span><strong>Posicionar frota</strong><small>5 navios no mar 10×10</small></span></a>
+    <a href="#etapa-2"><span class="num">02</span><span><strong>Atirar no inimigo</strong><small>Mira, placar e diário</small></span></a>
+    <a href="#etapa-3"><span class="num">03</span><span><strong>Caixa de dicas</strong><small>Contas que revelam alvos</small></span></a>
+    <a href="#etapa-4"><span class="num">04</span><span><strong>Vencer a batalha</strong><small>Afundar os 5 navios</small></span></a>
+  </nav>
+
+  <div class="etapas">
+    <!-- ETAPA 1 -->
+    <article class="etapa" id="etapa-1" data-grupo="e1">
+      <div class="etapa-texto">
+        <div class="etapa-cabecalho">
+          <span class="etapa-num">01</span>
+          <div>
+            <span class="etapa-tag">Fase 1 · Preparação</span>
+            <h3>Posicione sua frota</h3>
+          </div>
+        </div>
+        <p class="etapa-resumo">
+          Antes do combate começar, distribua seus <b>5 navios</b> (Porta-aviões, Encouraçado, Cruzador, Submarino e Destroyer — total de 17 casas) no quadro <b>Seu mar</b>, destacado pela borda laranja.
+        </p>
+        <ol class="anotacoes">
+          <li data-pino="1"><span class="badge-num">1</span><div><strong>Barra de comando e atalhos</strong>Mostra qual navio você está posicionando agora e sua orientação. Use <b>Girar</b> para alternar entre horizontal e vertical, <b>Desfazer</b> para voltar um navio ou <b>Sortear posições</b> para montar tudo automaticamente. Quando os 5 estiverem no mar, clique em <b>Iniciar batalha</b>.</div></li>
+          <li data-pino="2"><span class="badge-num">2</span><div><strong>Prévia inteligente no tabuleiro</strong>Ao passar o mouse sobre uma casa, o navio aparece em cinza claro se couber sem encostar em outro, ou em marrom escuro (<code>não cabe aqui</code>) caso ultrapasse a borda ou sobreponha outro navio. Clique para confirmar.</div></li>
+          <li data-pino="3"><span class="badge-num">3</span><div><strong>Intervalo da mira ao vivo</strong>No topo direito do seu mar, o painel indica exatamente de qual casa até qual casa o navio vai ocupar — no exemplo, <code>E5 → E7</code> para o Cruzador de 3 casas.</div></li>
+          <li data-pino="4"><span class="badge-num">4</span><div><strong>Checklist da frota e vetor de vidas</strong>Navios já colocados ganham um <code>✓</code> laranja; o navio atual fica destacado com barra lateral laranja. Abaixo, o <code>vetor de vidas v = [5, 4, 3, 3, 2]</code> resume quantas casas intactas cada navio possui.</div></li>
+        </ol>
+        <div class="atalhos">
+          <span><kbd>R</kbd> ou botão direito: girar</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Z</kbd>: desfazer</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>: mover pelo teclado</span>
+        </div>
+      </div>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Referência da tela · Posicionamento</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/passo-1-posicionar.png" data-zoom-titulo="Etapa 01 — Posicionamento da frota" data-zoom-legenda="Tela real de preparação: Porta-aviões (B2–B6) e Encouraçado (D2–G2) já posicionados, com prévia do Cruzador em E5 → E7 pronta para clique.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/passo-1-posicionar.png" data-zoom-titulo="Etapa 01 — Posicionamento da frota" data-zoom-legenda="Tela real de preparação: Porta-aviões (B2–B6) e Encouraçado (D2–G2) já posicionados, com prévia do Cruzador em E5 → E7 pronta para clique.">
+          <img src="imagens/passo-1-posicionar.png" alt="Tela real do jogo na fase de posicionamento, mostrando a faixa de comandos, dois navios já colocados e a prévia do Cruzador em E5 até E7" loading="lazy">
+          <button type="button" class="pino" data-pino="1" style="left:65.5%;top:13.8%" aria-label="Ponto 1: Barra de comandos">1</button>
+          <button type="button" class="pino" data-pino="2" style="left:36.4%;top:49.8%" aria-label="Ponto 2: Prévia no tabuleiro">2</button>
+          <button type="button" class="pino" data-pino="3" style="left:37.3%;top:25.1%" aria-label="Ponto 3: Coordenadas da mira">3</button>
+          <button type="button" class="pino" data-pino="4" style="left:36.4%;top:94.9%" aria-label="Ponto 4: Lista da frota e vetor de vidas">4</button>
+        </div>
+        <figcaption class="ref-legenda"><strong>Na imagem:</strong> dois navios já posicionados (horizontal e vertical) e prévia do Cruzador em <code>E5 → E7</code>.</figcaption>
+      </figure>
+    </article>
+
+    <!-- ETAPA 2 -->
+    <article class="etapa" id="etapa-2" data-grupo="e2">
+      <div class="etapa-texto">
+        <div class="etapa-cabecalho">
+          <span class="etapa-num">02</span>
+          <div>
+            <span class="etapa-tag">Fase 2 · Combate por turnos</span>
+            <h3>Atire no mar inimigo</h3>
+          </div>
+        </div>
+        <p class="etapa-resumo">
+          Na sua vez, a borda laranja passa para o <b>Mar inimigo</b>. Clique em qualquer casa ainda sem marca para disparar; logo depois o computador escolhe automaticamente uma casa no seu mar.
+        </p>
+        <ol class="anotacoes">
+          <li data-pino="1"><span class="badge-num">1</span><div><strong>Placar em tempo real</strong>A barra superior acompanha continuamente seus <b>tiros</b> disparados, total de <b>acertos</b> e sua taxa de <b>precisão (%)</b> durante toda a partida.</div></li>
+          <li data-pino="2"><span class="badge-num">2</span><div><strong>Mira com coordenada e vetor</strong>Ao apontar para uma casa no mar inimigo, o topo exibe a coordenada clássica e o vetor correspondente na matriz — como <code>mira B3 t = (1, 2)</code>. Casas já atingidas não aceitam novo tiro.</div></li>
+          <li data-pino="3"><span class="badge-num">3</span><div><strong>Leitura imediata do resultado</strong><b>Laranja com X</b> significa acerto; <b>ponto cinza (•)</b> é tiro na água; <b>laranja escuro</b> indica que o navio inteiro afundou; e a <b>borda branca</b> destaca sempre o último tiro disparado em cada tabuleiro.</div></li>
+          <li data-pino="4"><span class="badge-num">4</span><div><strong>Diário de bordo e legenda</strong>Na coluna da direita, o diário registra cada jogada sua e do computador em ordem cronológica, com a legenda rápida de cores logo abaixo.</div></li>
+        </ol>
+        <div class="atalhos">
+          <span>Clique esquerdo: disparar tiro</span>
+          <span>Computador responde automaticamente após cada jogada</span>
+        </div>
+      </div>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Referência da tela · Combate ativo</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/passo-2-atirar.png" data-zoom-titulo="Etapa 02 — Combate no Mar Inimigo" data-zoom-legenda="Tela real durante a batalha: placar no topo, Mar Inimigo ativo com mira em B3 t=(1,2), Destroyer já afundado em I3–I4, Caixa de dicas e Diário de bordo na lateral.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/passo-2-atirar.png" data-zoom-titulo="Etapa 02 — Combate no Mar Inimigo" data-zoom-legenda="Tela real durante a batalha: placar no topo, Mar Inimigo ativo com mira em B3 t=(1,2), Destroyer já afundado em I3–I4, Caixa de dicas e Diário de bordo na lateral.">
+          <img src="imagens/passo-2-atirar.png" alt="Tela real do combate mostrando placar, Seu Mar, Mar Inimigo com acertos laranjas, Destroyer afundado, Caixa de dicas e Diário de bordo" loading="lazy">
+          <button type="button" class="pino" data-pino="1" style="left:64.5%;top:4%" aria-label="Ponto 1: Placar no topo">1</button>
+          <button type="button" class="pino" data-pino="2" style="left:56.3%;top:26.5%" aria-label="Ponto 2: Mira com vetor posição">2</button>
+          <button type="button" class="pino" data-pino="3" style="left:66.9%;top:38%" aria-label="Ponto 3: Acertos e último tiro no tabuleiro">3</button>
+          <button type="button" class="pino" data-pino="4" style="left:89.5%;top:46.7%" aria-label="Ponto 4: Diário de bordo e legenda">4</button>
+        </div>
+        <figcaption class="ref-legenda"><strong>Na imagem:</strong> mira posicionada em <code>B3</code> para finalizar o Porta-aviões, com o Destroyer já afundado em <code>I3–I4</code>.</figcaption>
+      </figure>
+    </article>
+
+    <!-- ETAPA 3 -->
+    <article class="etapa" id="etapa-3" data-grupo="e3">
+      <div class="etapa-texto">
+        <div class="etapa-cabecalho">
+          <span class="etapa-num">03</span>
+          <div>
+            <span class="etapa-tag">Recurso tático · Álgebra Linear</span>
+            <h3>Use a Caixa de dicas</h3>
+          </div>
+        </div>
+        <p class="etapa-resumo">
+          Travou sem saber onde estão os navios escondidos? Clique em <b>Pedir dica</b> na coluna direita e resolva uma conta rápida de Álgebra Linear: o resultado é exatamente a coordenada de um navio inimigo!
+        </p>
+        <ol class="anotacoes">
+          <li data-pino="1"><span class="badge-num">1</span><div><strong>Desafio gerado na hora</strong>O jogo monta uma conta envolvendo reta de navio (<code>P₀ + k·d</code>), soma de vetores (<code>u + w</code>), matriz de troca (<code>R · v</code>) ou cisalhamento (<code>M · v</code>) cuja solução aponta para uma casa intacta de um navio inimigo.</div></li>
+          <li data-pino="2"><span class="badge-num">2</span><div><strong>Resposta em vetor (linha, coluna)</strong>Digite as duas componentes contando a partir de <b>0</b> — por exemplo, <code>(0, 0)</code> corresponde a <code>A1</code> e <code>(4, 5)</code> corresponde à linha <code>E</code> (índice 4), coluna <code>6</code> (índice 5). Depois clique em <b>Responder</b>.</div></li>
+          <li data-pino="3"><span class="badge-num">3</span><div><strong>Alvo piscando no Mar inimigo</strong>Se você acertar a conta, o tabuleiro destaca imediatamente a casa revelada piscando com borda laranja — no exemplo, <code>E6</code>. Basta atirar nela! Após responder, uma nova dica libera depois de 3 tiros.</div></li>
+          <li data-pino="4"><span class="badge-num">4</span><div><strong>Acompanhamento da frota inimiga</strong>Cada vez que todas as casas de um navio inimigo são atingidas, ele aparece riscado como <code>(afundado)</code> e sua entrada correspondente no vetor <code>v</code> passa para <code>0</code>.</div></li>
+        </ol>
+        <div class="atalhos">
+          <span>Índice das linhas: A=0, B=1, …, J=9</span>
+          <span>Índice das colunas: 1→0, 2→1, …, 10→9</span>
+        </div>
+      </div>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Referência da tela · Caixa de dicas</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/passo-3-dica.png" data-zoom-titulo="Etapa 03 — Caixa de dicas com Álgebra Linear" data-zoom-legenda="Tela real da Caixa de dicas: multiplicando R por v=(5,4) obtemos (4,5), revelando o navio inimigo na casa E6 com destaque piscante em laranja.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/passo-3-dica.png" data-zoom-titulo="Etapa 03 — Caixa de dicas com Álgebra Linear" data-zoom-legenda="Tela real da Caixa de dicas: multiplicando R por v=(5,4) obtemos (4,5), revelando o navio inimigo na casa E6 com destaque piscante em laranja.">
+          <img src="imagens/passo-3-dica.png" alt="Tela real da Caixa de dicas mostrando multiplicação da matriz R pelo vetor v=(5,4) com resposta (4,5) e casa E6 destacada no Mar Inimigo" loading="lazy">
+          <button type="button" class="pino" data-pino="1" style="left:81.4%;top:5.3%" aria-label="Ponto 1: Enunciado da conta de Álgebra Linear">1</button>
+          <button type="button" class="pino" data-pino="2" style="left:88.2%;top:25.6%" aria-label="Ponto 2: Campos de entrada da resposta">2</button>
+          <button type="button" class="pino" data-pino="3" style="left:38.2%;top:31.2%" aria-label="Ponto 3: Casa revelada com destaque laranja">3</button>
+          <button type="button" class="pino" data-pino="4" style="left:25.9%;top:72.3%" aria-label="Ponto 4: Frota inimiga com navio afundado">4</button>
+        </div>
+        <figcaption class="ref-legenda"><strong>Na imagem:</strong> <code>R · (5, 4) = (4, 5)</code> revela a casa <code>E6</code> destacada em laranja no mar inimigo.</figcaption>
+      </figure>
+    </article>
+
+    <!-- ETAPA 4 -->
+    <article class="etapa" id="etapa-4" data-grupo="e4">
+      <div class="etapa-texto">
+        <div class="etapa-cabecalho">
+          <span class="etapa-num">04</span>
+          <div>
+            <span class="etapa-tag">Objetivo · Encerramento</span>
+            <h3>Afunde os 5 navios primeiro</h3>
+          </div>
+        </div>
+        <p class="etapa-resumo">
+          Vence quem zerar primeiro todas as 17 casas da frota adversária — isto é, quando a soma das entradas do vetor de vidas do oponente chegar a zero.
+        </p>
+        <ol class="anotacoes">
+          <li data-pino="1"><span class="badge-num">1</span><div><strong>Anúncio de Vitória ou Derrota</strong>Assim que o último navio de um dos lados vai ao fundo, a partida termina imediatamente e exibe o resumo do resultado.</div></li>
+          <li data-pino="2"><span class="badge-num">2</span><div><strong>Estatísticas finais da partida</strong>Compare quantos tiros você precisou para atingir as 17 casas de navio e qual foi sua precisão final.</div></li>
+          <li data-pino="3"><span class="badge-num">3</span><div><strong>Revanche ou inspeção do mapa</strong>Clique em <b>Jogar de novo</b> para começar outra partida na hora, ou em <b>Ver tabuleiros</b> para fechar o aviso e conferir onde estavam os navios inimigos que sobraram (marcados com borda laranja).</div></li>
+          <li data-pino="4"><span class="badge-num">4</span><div><strong>Frota zerada</strong>Ao vencer, todos os 5 navios inimigos aparecem riscados como <code>(afundado)</code> e o vetor de vidas fecha em <code>v = [0, 0, 0, 0, 0]</code>.</div></li>
+        </ol>
+        <div class="atalhos">
+          <span>Dica: role até o fim da tela de jogo para acompanhar o Painel de Álgebra Linear ao vivo</span>
+        </div>
+      </div>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Referência da tela · Fim de partida</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/passo-4-vitoria.png" data-zoom-titulo="Etapa 04 — Tela de Vitória e estatísticas" data-zoom-legenda="Tela real de encerramento: diálogo de Vitória com tiros, acertos e precisão, botões Jogar de novo / Ver tabuleiros e frota inimiga totalmente afundada ao fundo.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/passo-4-vitoria.png" data-zoom-titulo="Etapa 04 — Tela de Vitória e estatísticas" data-zoom-legenda="Tela real de encerramento: diálogo de Vitória com tiros, acertos e precisão, botões Jogar de novo / Ver tabuleiros e frota inimiga totalmente afundada ao fundo.">
+          <img src="imagens/passo-4-vitoria.png" alt="Tela real de Vitória mostrando 24 tiros, 17 acertos, 71% de precisão e os 5 navios inimigos afundados" loading="lazy">
+          <button type="button" class="pino" data-pino="1" style="left:48.8%;top:40.3%" aria-label="Ponto 1: Título de vitória">1</button>
+          <button type="button" class="pino" data-pino="2" style="left:62.5%;top:56.4%" aria-label="Ponto 2: Estatísticas finais">2</button>
+          <button type="button" class="pino" data-pino="3" style="left:61.3%;top:64.8%" aria-label="Ponto 3: Botões de ação pós-jogo">3</button>
+          <button type="button" class="pino" data-pino="4" style="left:59%;top:87.3%" aria-label="Ponto 4: Frota inimiga totalmente afundada">4</button>
+        </div>
+        <figcaption class="ref-legenda"><strong>Na imagem:</strong> vitória em 24 tiros com 71% de precisão e vetor de vidas inimigo zerado <code>[0, 0, 0, 0, 0]</code>.</figcaption>
+      </figure>
+    </article>
+  </div>
+
+  <!-- Dicionário visual completo das casas -->
+  <div class="guia-simbolos">
+    <div class="guia-simbolos-topo">
+      <h3>Guia rápido das cores e marcas no mar</h3>
+      <span>Referência visual idêntica ao tabuleiro</span>
+    </div>
+    <div class="simbolos-grade">
+      <div class="simbolo-item">
+        <span class="mini-casa navio" aria-hidden="true"></span>
+        <div><strong>Seu navio</strong><small>Casa ocupada por um dos seus 5 navios.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa previa-ok" aria-hidden="true"></span>
+        <div><strong>Prévia válida</strong><small>Posição livre durante o posicionamento.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa previa-ruim" aria-hidden="true">!</span>
+        <div><strong>Não cabe aqui</strong><small>Sai da borda ou encosta em outro navio.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa acerto" aria-hidden="true">X</span>
+        <div><strong>Acerto</strong><small>Tiro acertou parte de um navio.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa afundado" aria-hidden="true">X</span>
+        <div><strong>Navio afundado</strong><small>Todas as casas desse navio foram destruídas.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa erro" aria-hidden="true">•</span>
+        <div><strong>Água (erro)</strong><small>Não havia navio nessa coordenada.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa ultimo" aria-hidden="true">X</span>
+        <div><strong>Último tiro</strong><small>Borda branca marca a jogada mais recente.</small></div>
+      </div>
+      <div class="simbolo-item">
+        <span class="mini-casa dica-alvo" aria-hidden="true"></span>
+        <div><strong>Casa da dica</strong><small>Pisca em laranja quando você acerta a conta.</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="secao" id="niveis">
+  <div class="secao-topo">
+    <div>
+      <h2>Níveis de dificuldade</h2>
+    </div>
+    <p class="secao-lead">
+      O nível muda o jeito do computador atirar, o tipo de conta da caixa de dicas e quantos tiros
+      você espera até a próxima pergunta. Escolha na tela inicial, antes de começar.
+    </p>
+  </div>
+  <table class="niveis-tabela">
+    <thead><tr><th>Nível</th><th>Como o computador atira</th><th>Contas da caixa de dicas</th><th>Nova dica</th></tr></thead>
+    <tbody>
+      <tr><th>Fácil</th>
+        <td>Só sorteia casas ainda sem tiro. Mesmo depois de acertar, não procura o resto do navio.</td>
+        <td>Soma e subtração de vetores e um passo na reta: <code>P₀ + d</code>.</td>
+        <td>a cada 2 tiros</td></tr>
+      <tr><th>Médio</th>
+        <td>Sorteia até acertar. Depois mira nas 4 vizinhas: <code>P ± e₁</code> e <code>P ± e₂</code>.</td>
+        <td><code>P₀ + k·d</code>, matriz de troca <code>R·v</code>, soma de vetores e matriz 2×2 vezes vetor.</td>
+        <td>a cada 3 tiros</td></tr>
+      <tr><th>Difícil</th>
+        <td>Sorteia só casas com <code>i + j</code> par (padrão de xadrez, porque todo navio ocupa pelo menos 2 casas). Com dois acertos em linha, calcula a direção <code>d = P₂ − P₁</code> e segue a reta até afundar.</td>
+        <td>Sistema linear <code>M·x = b</code>, transformação afim <code>A·u + v</code>, composição <code>R·(S·v)</code> e combinação linear <code>2·u − w</code>.</td>
+        <td>a cada 4 tiros</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="secao" id="conceitos">
+  <div class="secao-topo">
+    <div>
+      <span class="secao-etiqueta">Painel ao vivo dentro do jogo</span>
+      <h2>Onde entra a álgebra linear</h2>
+    </div>
+    <p class="secao-lead">
+      Durante toda a partida, o jogo exibe um <b>Painel de álgebra linear</b> logo abaixo dos tabuleiros que recalcula matrizes e vetores em tempo real a cada clique. Veja cada conceito com capturas reais do painel:
+    </p>
+  </div>
+
+  <div class="conceitos-grade">
+    <!-- CONCEITO 1 -->
+    <article class="conceito">
+      <div class="conceito-topo">
+        <span class="conceito-idx">CONCEITO 01</span>
+        <span>MATRIZES 10×10</span>
+      </div>
+      <h3>O mar é uma matriz</h3>
+      <p>
+        Cada tabuleiro é armazenado como uma matriz 10×10. A entrada na linha <code>i</code> e coluna <code>j</code> guarda o estado exato daquela casa, traduzindo o tabuleiro visual em números que o programa manipula diretamente.
+      </p>
+      <div class="formula">M = [ m<sub>ij</sub> ],   E = [ e<sub>ij</sub> ] ∈ {0, 1, 2},   i, j ∈ {0,…,9}</div>
+      <ul class="glossario">
+        <li><code>i</code> linha (A=0 … J=9)</li>
+        <li><code>j</code> coluna (1→0 … 10→9)</li>
+        <li><code>0</code> não atingida</li>
+        <li><code>1</code> água</li>
+        <li><code>2</code> acerto</li>
+      </ul>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Painel real · Matriz de estado E</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/alg-matriz.png" data-zoom-titulo="Conceito 01 — Matriz de estado E do mar inimigo" data-zoom-legenda="Captura real do Painel de Álgebra Linear: cada casa já disparada no Mar Inimigo atualiza a entrada correspondente para 1 (água) ou 2 (acerto).">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/alg-matriz.png" data-zoom-titulo="Conceito 01 — Matriz de estado E do mar inimigo" data-zoom-legenda="Captura real do Painel de Álgebra Linear: cada casa já disparada no Mar Inimigo atualiza a entrada correspondente para 1 (água) ou 2 (acerto).">
+          <img src="imagens/alg-matriz.png" alt="Captura real do painel de álgebra linear mostrando a matriz 10x10 E com valores 0, 1 e 2" loading="lazy">
+        </div>
+        <figcaption class="ref-legenda"><strong>No jogo:</strong> note os quatro <code>2</code> seguidos na linha 1 (linha B) — são os acertos consecutivos no Porta-aviões.</figcaption>
+      </figure>
+    </article>
+
+    <!-- CONCEITO 2 -->
+    <article class="conceito">
+      <div class="conceito-topo">
+        <span class="conceito-idx">CONCEITO 02</span>
+        <span>RETAS E TRANSFORMAÇÃO LINEAR</span>
+      </div>
+      <h3>O navio é uma reta (e girar é matriz)</h3>
+      <p>
+        Todo navio nasce de um vetor origem <code>P₀</code> e de um vetor direção <code>d</code> (da base canônica de ℝ²). As casas que ele ocupa são somas de múltiplos escalares de <code>d</code>. Ao apertar <kbd>R</kbd>, o jogo multiplica <code>d</code> pela matriz de troca <code>R</code>, refletindo o vetor na diagonal.
+      </p>
+      <div class="formula">P<sub>k</sub> = P₀ + k·d   (k = 0,…,tam−1)
+R · d = [0 1 ; 1 0] · d</div>
+      <ul class="glossario">
+        <li><code>P₀</code> primeira casa</li>
+        <li><code>d = (0,1)</code> horizontal</li>
+        <li><code>d = (1,0)</code> vertical</li>
+        <li><code>R</code> troca linha ↔ coluna</li>
+      </ul>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Painel real · Posicionamento do navio</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/alg-reta.png" data-zoom-titulo="Conceito 02 — Equação vetorial do navio e rotação" data-zoom-legenda="Captura real do Painel de Álgebra Linear ao posicionar o Porta-aviões em B2 na horizontal: P₀=(1,1) somado a k·(0,1) gera B2, B3, B4, B5 e B6.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/alg-reta.png" data-zoom-titulo="Conceito 02 — Equação vetorial do navio e rotação" data-zoom-legenda="Captura real do Painel de Álgebra Linear ao posicionar o Porta-aviões em B2 na horizontal: P₀=(1,1) somado a k·(0,1) gera B2, B3, B4, B5 e B6.">
+          <img src="imagens/alg-reta.png" alt="Captura real do painel de álgebra linear mostrando o cálculo passo a passo de P0 até P4 para o Porta-aviões" loading="lazy">
+        </div>
+        <figcaption class="ref-legenda"><strong>No jogo:</strong> ao colocar o Porta-aviões em <code>B2</code>, o painel lista cada ponto <code>P₀…P₄</code> da reta discreta.</figcaption>
+      </figure>
+    </article>
+
+    <!-- CONCEITO 3 -->
+    <article class="conceito">
+      <div class="conceito-topo">
+        <span class="conceito-idx">CONCEITO 03</span>
+        <span>PRODUTO DE HADAMARD</span>
+      </div>
+      <h3>Placar calculado por Hadamard</h3>
+      <p>
+        Em vez de contar manualmente, o placar nasce do <b>produto de Hadamard</b> (multiplicação entrada por entrada) entre a matriz binária de navios <code>N</code> e a matriz binária de tiros <code>T</code>. Só permanece <code>1</code> nas posições onde há navio <em>e</em> tiro ao mesmo tempo.
+      </p>
+      <div class="formula">(N ∘ T)<sub>ij</sub> = n<sub>ij</sub> · t<sub>ij</sub>
+acertos = Σ (N ∘ T)    |    tiros = Σ T</div>
+      <ul class="glossario">
+        <li><code>N</code> 1 onde há navio</li>
+        <li><code>T</code> 1 onde já atirou</li>
+        <li><code>N ∘ T</code> 1 apenas nos acertos</li>
+        <li><code>Σ</code> soma de todas as entradas</li>
+      </ul>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Painel real · Matrizes T e N ∘ T</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/alg-hadamard.png" data-zoom-titulo="Conceito 03 — Contagem de acertos por produto de Hadamard" data-zoom-legenda="Captura real do Painel de Álgebra Linear: comparando a matriz de tiros T com o produto N ∘ T, a soma das entradas dá exatamente 9 acertos de 17 casas e 16 tiros.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/alg-hadamard.png" data-zoom-titulo="Conceito 03 — Contagem de acertos por produto de Hadamard" data-zoom-legenda="Captura real do Painel de Álgebra Linear: comparando a matriz de tiros T com o produto N ∘ T, a soma das entradas dá exatamente 9 acertos de 17 casas e 16 tiros.">
+          <img src="imagens/alg-hadamard.png" alt="Captura real do painel de álgebra linear mostrando as matrizes T e N Hadamard T com as somas de acertos e tiros" loading="lazy">
+        </div>
+        <figcaption class="ref-legenda"><strong>No jogo:</strong> clique na imagem para comparar todas as 10 linhas de <code>T</code> com <code>N ∘ T</code> em tamanho completo.</figcaption>
+      </figure>
+    </article>
+
+    <!-- CONCEITO 4 -->
+    <article class="conceito">
+      <div class="conceito-topo">
+        <span class="conceito-idx">CONCEITO 04</span>
+        <span>VETORES POSIÇÃO E SOMA EM ℝ²</span>
+      </div>
+      <h3>Tiros e estratégia do computador</h3>
+      <p>
+        Cada disparo é um vetor posição <code>t = (i, j)</code>. Quando o computador acerta um navio seu na posição <code>P</code>, ele deixa de chutar ao acaso e calcula os quatro vizinhos somando os vetores canônicos <code>±e₁</code> e <code>±e₂</code> para enfileirar os próximos ataques.
+      </p>
+      <div class="formula">t = (i, j)
+Q = P + v,   v ∈ { e₁, e₂, −e₁, −e₂ }</div>
+      <ul class="glossario">
+        <li><code>e₁ = (1, 0)</code> baixo</li>
+        <li><code>−e₁ = (−1, 0)</code> cima</li>
+        <li><code>e₂ = (0, 1)</code> direita</li>
+        <li><code>−e₂ = (0, −1)</code> esquerda</li>
+      </ul>
+      <figure class="ref-quadro" style="margin:0">
+        <div class="ref-barra">
+          <span class="ref-titulo">Painel real · Último tiro e busca do PC</span>
+          <button type="button" class="btn-zoom" data-zoom="imagens/alg-estrategia.png" data-zoom-titulo="Conceito 04 — Vetor posição e estratégia do computador" data-zoom-legenda="Captura real do Painel de Álgebra Linear: consulta à matriz pelo vetor t=(1,6) em B7 e fila de alvos do computador gerada por P ± e₁ e P ± e₂ após acerto em D2.">Ampliar ↗</button>
+        </div>
+        <div class="ref-palco" data-zoom="imagens/alg-estrategia.png" data-zoom-titulo="Conceito 04 — Vetor posição e estratégia do computador" data-zoom-legenda="Captura real do Painel de Álgebra Linear: consulta à matriz pelo vetor t=(1,6) em B7 e fila de alvos do computador gerada por P ± e₁ e P ± e₂ após acerto em D2.">
+          <img src="imagens/alg-estrategia.png" alt="Captura real do painel de álgebra linear mostrando Seu último tiro t=(1,6) e Estratégia do computador somando vetores vizinhos a P=(3,1)" loading="lazy">
+        </div>
+        <figcaption class="ref-legenda"><strong>No jogo:</strong> após acertar <code>D2 = (3, 1)</code>, o computador calcula <code>E2, D3, C2, D1</code> por soma de vetores.</figcaption>
+      </figure>
+    </article>
+  </div>
+
+  <div class="cta-banner">
+    <div>
+      <h3>Pronto para comandar a frota?</h3>
+      <p>Jogue contra o computador no mar 10×10 com painel de Álgebra Linear ao vivo ou assista a uma exibição automática entre duas inteligências.</p>
+    </div>
+    <div class="cta-final acoes">
+      <button class="btn btn-laranja btn-grande" data-comecar>Começar partida</button>
+      <button class="btn btn-grande" data-exibicao>Assistir exibição: computador contra computador</button>
+    </div>
+  </div>
+</section>
+
+<footer class="rodape">
+  <span>Batalha Naval: trabalho de Álgebra Linear com matrizes e vetores.</span>
+  <span>Tabuleiro <code>M ∈ ℝ<sup>10×10</sup></code>, navios <code>P₀ + k·d</code>, placar <code>Σ (N ∘ T)</code></span>
+</footer>
+</div>
+
+<!-- ============================================================
+     TELA DO JOGO
+     ============================================================ -->
+<section id="jogo">
+  <div class="barra">
+    <div><button class="logo" id="btn-voltar" title="Voltar ao início">Batalha <span>Naval</span></button><span class="selo-exib">modo exibição</span><span class="selo-nivel" id="selo-nivel"></span></div>
+    <div class="placar" aria-label="Placar">
+      <div><b id="st-tiros">0</b><span id="rot-1">tiros</span></div>
+      <div><b id="st-acertos">0</b><span id="rot-2">acertos</span></div>
+      <div><b id="st-precisao">–</b><span id="rot-3">precisão</span></div>
+    </div>
+    <button class="btn" id="btn-novo">Novo jogo</button>
+  </div>
+
+  <div class="faixa" id="faixa">
+    <p id="instrucao" role="status" aria-live="polite"></p>
+    <div class="ferramentas so-posicionar">
+      <button class="btn" id="btn-girar">Girar <kbd>R</kbd></button>
+      <button class="btn" id="btn-desfazer">Desfazer</button>
+      <button class="btn" id="btn-aleatorio">Sortear posições</button>
+      <button class="btn btn-laranja" id="btn-iniciar" disabled>Iniciar batalha</button>
+    </div>
+    <div class="ferramentas so-exibicao">
+      <button class="btn btn-laranja" id="btn-pausar">Pausar <kbd>P</kbd></button>
+      <label>Velocidade
+        <select id="sel-velocidade">
+          <option value="1400">Lenta</option>
+          <option value="700" selected>Normal</option>
+          <option value="220">Rápida</option>
+        </select>
+      </label>
+      <button class="btn" id="btn-nova-exib">Nova exibição</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="bloco" id="bloco-jogador">
+      <div class="bloco-topo"><h2 id="titulo-jogador">Seu mar</h2><span class="mira" id="mira-jogador"></span></div>
+      <table class="mar" id="mar-jogador" aria-label="Seu mar"></table>
+      <ul class="frota" id="frota-jogador"></ul>
+      <div class="vetor-vidas" id="vidas-jogador"></div>
+    </div>
+    <div class="bloco" id="bloco-inimigo">
+      <div class="bloco-topo"><h2 id="titulo-inimigo">Mar inimigo</h2><span class="mira" id="mira-inimigo"></span></div>
+      <table class="mar" id="mar-inimigo" aria-label="Mar inimigo"></table>
+      <ul class="frota" id="frota-inimigo"></ul>
+      <div class="vetor-vidas" id="vidas-pc"></div>
+    </div>
+    <aside class="lateral">
+      <section class="caixa-dica" id="caixa-dica" aria-live="polite"></section>
+      <h3>Diário de bordo</h3>
+      <ul id="diario"></ul>
+      <div class="legenda" aria-label="Legenda">
+        <span><i style="background:#626262"></i>navio</span>
+        <span><i style="background:var(--laranja);color:#000">X</i>acerto</span>
+        <span><i style="background:var(--laranja-esc)">X</i>afundado</span>
+        <span><i style="background:#0a0a0a;color:var(--cinza)">•</i>água</span>
+        <span><i style="box-shadow:inset 0 0 0 2px var(--gelo)"></i>último tiro</span>
+      </div>
+    </aside>
+  </div>
+
+  <details id="algebra" open>
+    <summary>Painel de álgebra linear</summary>
+    <div class="grade-alg">
+      <div>
+        <h3>Seu último tiro (vetor posição)</h3>
+        <pre id="alg-tiro">Nenhum tiro ainda.</pre>
+        <h3>Estratégia do computador (soma de vetores)</h3>
+        <pre id="alg-pc">O computador ainda não acertou nenhum navio.</pre>
+        <h3>Posicionamento do navio</h3>
+        <pre id="alg-navio"></pre>
+        <p class="explica">
+          Cada navio é descrito por um vetor origem P₀ = (linha, coluna) e um vetor direção d.
+          As casas ocupadas são P<sub>k</sub> = P₀ + k·d, para k = 0, 1, …, tamanho − 1.
+          Girar o navio é multiplicar d pela matriz de troca R, que reflete o vetor
+          na diagonal e transforma horizontal (0, 1) em vertical (1, 0).
+        </p>
+      </div>
+      <div>
+        <h3>Matriz de estado do mar inimigo</h3>
+        <pre id="alg-matriz"></pre>
+        <p class="explica">0 = ainda não atirou, 1 = água, 2 = acerto.</p>
+        <h3>Contagem com produto de Hadamard</h3>
+        <pre id="alg-hadamard"></pre>
+        <p class="explica">
+          N = matriz de navios (1 onde há navio) e T = matriz de tiros (1 onde já atirou).
+          O produto elemento a elemento N ∘ T marca os acertos, e a soma das entradas dá o total.
+        </p>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- Diálogo de fim de jogo -->
+<dialog id="dlg-fim">
+  <h2 id="fim-titulo"></h2>
+  <p id="fim-texto"></p>
+  <div class="stats-fim">
+    <div><b id="fim-tiros"></b>tiros</div>
+    <div><b id="fim-acertos"></b>acertos</div>
+    <div><b id="fim-precisao"></b>precisão</div>
+  </div>
+  <div class="dialog-acoes">
+    <button class="btn btn-laranja" id="fim-jogar">Jogar de novo</button>
+    <button class="btn" id="fim-ver">Ver tabuleiros</button>
+  </div>
+</dialog>
+
+<!-- Diálogo de confirmação -->
+<dialog id="dlg-confirma">
+  <h2>Abandonar?</h2>
+  <p>A partida em andamento será perdida.</p>
+  <div class="dialog-acoes">
+    <button class="btn btn-laranja" id="conf-sim">Abandonar partida</button>
+    <button class="btn" id="conf-nao">Continuar jogando</button>
+  </div>
+</dialog>
+
+<!-- Lightbox para ampliar imagens de referência -->
+<dialog id="dlg-zoom" aria-labelledby="zoom-titulo">
+  <div class="zoom-topo">
+    <h3 id="zoom-titulo">Referência da tela</h3>
+    <button type="button" class="btn" id="zoom-fechar">Fechar <kbd>Esc</kbd></button>
+  </div>
+  <div class="zoom-corpo">
+    <img id="zoom-img" src="" alt="">
+  </div>
+  <p class="zoom-legenda" id="zoom-legenda"></p>
+</dialog>
+
+<script>
+// ============================================================
+//  CONFIGURAÇÕES (tabuleiro 10x10, frota clássica de 5 navios)
+// ============================================================
+const TAMANHO = 10;
+const LETRAS = "ABCDEFGHIJ";                       // vetor com o nome das linhas
+
+// VETORES paralelos: o índice i de um corresponde ao índice i do outro
+const NOMES_NAVIOS = ["Porta-aviões", "Encouraçado", "Cruzador", "Submarino", "Destroyer"];
+const TAMANHOS     = [5, 4, 3, 3, 2];
+
+const AGUA = "~", NAVIO = "N", ACERTO = "X", ERRO = "o";
+const SEM_ANIMACAO = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ATRASO_PC = SEM_ANIMACAO ? 250 : 750;      // ms até o computador responder
+
+// ============================================================
+//  OPERAÇÕES COM VETORES E MATRIZES
+// ============================================================
+// Vetor no plano: [linha, coluna]
+function somaVetor(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+function escalar(k, v)   { return [k * v[0], k * v[1]]; }
+
+// Produto matriz 2x2 por vetor 2x1
+function matrizVezesVetor(M, v) {
+  return [M[0][0] * v[0] + M[0][1] * v[1],
+          M[1][0] * v[0] + M[1][1] * v[1]];
+}
+
+// Matriz de troca (reflexão na diagonal): R·(a, b) = (b, a)
+// Transforma a direção horizontal (0,1) em vertical (1,0) e vice-versa.
+const MATRIZ_TROCA = [[0, 1],
+                      [1, 0]];
+
+// Vetores canônicos (base do R²) usados como direções
+const E1 = [1, 0];   // para baixo (aumenta a linha)
+const E2 = [0, 1];   // para a direita (aumenta a coluna)
+const VIZINHOS = [E1, E2, escalar(-1, E1), escalar(-1, E2)];
+
+function criarMatriz(valor) {
+  const m = [];
+  for (let i = 0; i < TAMANHO; i++) {
+    const linha = [];                 // cada linha é um VETOR
+    for (let j = 0; j < TAMANHO; j++) linha.push(valor);
+    m.push(linha);
+  }
+  return m;
+}
+
+// Produto de Hadamard (elemento a elemento) entre duas matrizes
+function hadamard(A, B) { return A.map((linha, i) => linha.map((x, j) => x * B[i][j])); }
+function somaEntradas(M) { return M.reduce((s, linha) => s + linha.reduce((a, b) => a + b, 0), 0); }
+function dentro(p) { return p[0] >= 0 && p[0] < TAMANHO && p[1] >= 0 && p[1] < TAMANHO; }
+function nomeCasa(p) { return LETRAS[p[0]] + (p[1] + 1); }
+function rand(n) { return Math.floor(Math.random() * n); }
+
+// Casas do navio: P_k = P0 + k·d
+function casasDoNavio(origem, direcao, tamanho) {
+  const casas = [];
+  for (let k = 0; k < tamanho; k++) casas.push(somaVetor(origem, escalar(k, direcao)));
+  return casas;
+}
+
+function podeColocar(ids, casas) { return casas.every(p => dentro(p) && ids[p[0]][p[1]] === -1); }
+
+function colocarNavio(lado, n, casas) {
+  for (const p of casas) { lado.tab[p[0]][p[1]] = NAVIO; lado.ids[p[0]][p[1]] = n; }
+  lado.navios[n] = casas;
+}
+
+function removerNavio(lado, n) {
+  for (const p of lado.navios[n]) { lado.tab[p[0]][p[1]] = AGUA; lado.ids[p[0]][p[1]] = -1; }
+  lado.navios[n] = undefined;
+}
+
+function posicionarAleatorio(lado) {
+  for (let n = 0; n < TAMANHOS.length; n++) {
+    while (true) {
+      const direcao = Math.random() < 0.5 ? E2 : E1;
+      const origem = [rand(TAMANHO), rand(TAMANHO)];
+      const casas = casasDoNavio(origem, direcao, TAMANHOS[n]);
+      if (podeColocar(lado.ids, casas)) { colocarNavio(lado, n, casas); break; }
+    }
+  }
+}
+
+function novoLado() {
+  return {
+    tab: criarMatriz(AGUA),      // matriz de símbolos
+    ids: criarMatriz(-1),        // matriz: qual navio está em cada casa
+    tiros: criarMatriz(0),       // matriz T (1 = já atirou)
+    vidas: TAMANHOS.slice(),     // vetor de vidas
+    navios: []                   // vetor de vetores de casas
+  };
+}
+
+// ============================================================
+//  TELA INICIAL: radar que varre a matriz N
+//  Cada casa mostra só um ponto (·). Quando o laser passa por ela,
+//  o radar revela a entrada n_ij da matriz: 1 = navio, 0 = água.
+//  Depois o valor vai sumindo até voltar a ser um ponto.
+// ============================================================
+const PERIODO_RADAR = 4000;   // ms para uma volta completa
+const BRILHO_RADAR  = 1700;   // ms que o valor fica visível depois do laser
+let radar = null;             // estado do radar (matriz N, células, ângulos)
+let radarRodando = false;     // garante um único laço de animação
+
+function desenharSonar() {
+  const demo = novoLado();
+  posicionarAleatorio(demo);
+  const N = demo.ids.map(linha => linha.map(x => x >= 0 ? 1 : 0));   // matriz de navios
+  const grade = $("grade-sonar");
+  grade.innerHTML = "";
+  const celulasRadar = [], angulos = [];
+  const centro = (TAMANHO - 1) / 2;
+  for (let i = 0; i < TAMANHO; i++) {
+    celulasRadar.push([]); angulos.push([]);
+    for (let j = 0; j < TAMANHO; j++) {
+      const c = document.createElement("div");
+      c.className = "c";
+      c.textContent = "·";
+      grade.appendChild(c);
+      celulasRadar[i].push(c);
+      // ângulo da casa medido a partir do norte, no sentido horário (vetor do centro até a casa)
+      let a = Math.atan2(j - centro, -(i - centro)) * 180 / Math.PI;
+      angulos[i].push((a + 360) % 360);
+    }
+  }
+  const visto = criarMatriz(-Infinity);   // momento em que o laser passou em cada casa
+  $("ler-total").innerHTML = `Σ n<sub>ij</sub> = ${somaEntradas(N)}`;
+  radar = { N, celulasRadar, angulos, visto, anguloAnterior: 0, inicio: performance.now(), contatos: 0 };
+
+  if (SEM_ANIMACAO) {               // sem animação: mostra a matriz inteira parada
+    for (let i = 0; i < TAMANHO; i++) for (let j = 0; j < TAMANHO; j++) {
+      celulasRadar[i][j].textContent = N[i][j];
+      celulasRadar[i][j].className = "c " + (N[i][j] ? "um" : "zero");
+    }
+    $("feixe").style.display = "none";
+    $("ler-contatos").textContent = somaEntradas(N);
+    return;
+  }
+  if (!radarRodando) { radarRodando = true; requestAnimationFrame(passoRadar); }
+}
+
+function passoRadar(agora) {
+  if (!radar || document.body.classList.contains("jogando") || document.body.classList.contains("tutorial")) { radarRodando = false; return; }
+  const r = radar;
+  const angulo = ((agora - r.inicio) % PERIODO_RADAR) / PERIODO_RADAR * 360;
+  const deuVolta = angulo < r.anguloAnterior;
+  if (deuVolta) r.contatos = 0;
+  $("feixe").style.transform = `rotate(${angulo}deg)`;
+  $("ler-rumo").textContent = String(Math.floor(angulo)).padStart(3, "0") + "°";
+
+  for (let i = 0; i < TAMANHO; i++) {
+    for (let j = 0; j < TAMANHO; j++) {
+      const a = r.angulos[i][j];
+      // o laser passou por esta casa neste quadro?
+      const passou = deuVolta ? (a > r.anguloAnterior || a <= angulo) : (a > r.anguloAnterior && a <= angulo);
+      if (passou) { r.visto[i][j] = agora; if (r.N[i][j]) r.contatos++; }
+
+      const c = r.celulasRadar[i][j];
+      const idade = agora - r.visto[i][j];
+      if (idade < BRILHO_RADAR) {
+        const valor = r.N[i][j];
+        if (c.dataset.v !== String(valor)) {
+          c.dataset.v = valor;
+          c.textContent = valor;
+          c.className = "c " + (valor ? "um" : "zero");
+        }
+        c.style.opacity = (1 - 0.8 * idade / BRILHO_RADAR).toFixed(2);
+      } else if (c.dataset.v !== "") {
+        c.dataset.v = "";
+        c.textContent = "·";
+        c.className = "c";
+        c.style.opacity = 1;
+      }
+    }
+  }
+  $("ler-contatos").textContent = r.contatos;
+  r.anguloAnterior = angulo;
+  requestAnimationFrame(passoRadar);
+}
+
+// Escala do radar: marcas de grau em volta e rumos 000, 090, 180, 270
+function desenharEscala() {
+  const svg = $("escala-radar");
+  const ns = "http://www.w3.org/2000/svg";
+  let html = `<circle cx="50" cy="50" r="46" fill="none" stroke="#3a3a3a" stroke-width=".3"/>`;
+  for (let g = 0; g < 360; g += 5) {
+    const rad = g * Math.PI / 180, longo = g % 30 === 0;
+    const r1 = 46, r2 = longo ? 43.5 : 44.8;
+    const x1 = 50 + r1 * Math.sin(rad), y1 = 50 - r1 * Math.cos(rad);
+    const x2 = 50 + r2 * Math.sin(rad), y2 = 50 - r2 * Math.cos(rad);
+    html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${longo ? "#8c8c8c" : "#444"}" stroke-width="${longo ? .4 : .25}"/>`;
+    if (g % 90 === 0) {
+      const xt = 50 + 49 * Math.sin(rad), yt = 50 - 49 * Math.cos(rad) + 1.2;
+      html += `<text x="${xt}" y="${yt}" text-anchor="middle" style="font-size:3.2px">${String(g).padStart(3, "0")}</text>`;
+    }
+  }
+  svg.innerHTML = html;
+}
+
+// Lista da frota na tela inicial, montada a partir dos vetores NOMES_NAVIOS e TAMANHOS
+function desenharFrotaPreview() {
+  $("frota-preview").innerHTML = TAMANHOS.map((t, n) =>
+    `<li><span>${NOMES_NAVIOS[n]}</span><span class="blocos">${"<i></i>".repeat(t)}</span>` +
+    `<span class="vet">P₀ + k·d, k = 0…${t - 1}</span></li>`).join("");
+}
+
+// ============================================================
+//  ESTADO DO JOGO
+// ============================================================
+let jogador, pc, fase, turno, navioAtual, direcaoAtual, filaAlvosPc;
+let idPartida = 0;                         // evita que um turno antigo do PC rode após "Novo jogo"
+let ultimo = { jogador: null, pc: null };  // último tiro recebido por cada mar
+let mira = null;                           // casa sob o mouse/foco no mar do jogador
+let stats, diario;
+
+// ---------- Nível de dificuldade ----------
+const NIVEIS = {
+  facil:   { nome: "Fácil",   espera: 2, desc: "O computador atira ao acaso. As dicas são somas e subtrações de vetores." },
+  medio:   { nome: "Médio",   espera: 3, desc: "O computador caça as casas vizinhas depois de acertar. Dicas com retas e matrizes 2×2." },
+  dificil: { nome: "Difícil", espera: 4, desc: "O computador usa padrão de xadrez e segue a direção do navio. Dicas com sistemas lineares e composição de matrizes." },
+};
+let nivel = "medio";
+try { if (NIVEIS[localStorage.getItem("bn-nivel")]) nivel = localStorage.getItem("bn-nivel"); } catch (e) {}
+
+function escolherNivel(n) {
+  nivel = n;
+  try { localStorage.setItem("bn-nivel", n); } catch (e) {}
+  document.querySelectorAll("[data-nivel]").forEach(b => {
+    const marcado = b.dataset.nivel === n;
+    b.setAttribute("aria-checked", marcado);
+    b.tabIndex = marcado ? 0 : -1;
+  });
+  $("nivel-desc").textContent = NIVEIS[n].desc;
+}
+let modo = "normal";                       // "normal" (você x computador) ou "exibicao" (computador x computador)
+let exib = { pausado: false, vez: "alfa", filaAlfa: [], rodada: 1, contagem: 0, vencedor: "" };
+const celulas = { "mar-jogador": [], "mar-inimigo": [] };   // matriz de botões de cada tabuleiro
+
+function $(id) { return document.getElementById(id); }
+
+function novoJogo() {
+  idPartida++;
+  modo = "normal";
+  document.body.classList.remove("exibicao");
+  jogador = novoLado();
+  pc = novoLado();
+  posicionarAleatorio(pc);
+  fase = "posicionar";
+  turno = "jogador";
+  navioAtual = 0;
+  direcaoAtual = E2;
+  filaAlvosPc = [];
+  ultimo = { jogador: null, pc: null };
+  stats = { tiros: 0, acertos: 0 };
+  diario = [];
+  dica = { estado: "livre", pergunta: null, alvo: null, espera: 0, resultado: "" };
+  $("alg-tiro").textContent = "Nenhum tiro ainda.";
+  $("alg-pc").textContent = "O computador ainda não acertou nenhum navio.";
+  $("mira-inimigo").textContent = "";
+  mostrarNavioAlg(null);
+  atualizarTudo();
+  focarCasa("mar-jogador", 0, 0, false);
+}
+
+// Diz ao jogador o que fazer AGORA (sempre visível na faixa)
+function instruir(texto, detalhe = "") {
+  $("instrucao").innerHTML = texto + (detalhe ? `<small>${detalhe}</small>` : "");
+}
+
+function atualizarInstrucao() {
+  $("faixa").classList.toggle("pc-pensando", fase === "batalha" && turno === "pc");
+  if (modo === "exibicao") {
+    if (fase === "fim") {
+      instruir(`${exib.vencedor} venceu em ${exib.rodada} rodadas.`,
+        exib.pausado ? "Exibição pausada. Clique em Continuar para começar a próxima."
+                     : `Nova exibição em ${exib.contagem} s.`);
+    } else if (exib.pausado) {
+      instruir("Exibição pausada.", "Clique em Continuar ou tecle P para retomar.");
+    } else {
+      instruir(exib.vez === "alfa" ? "Alfa está atirando no mar do Beta." : "Beta está atirando no mar do Alfa.",
+        "Dois computadores jogando sozinhos. Cada um sorteia tiros até acertar e então mira nas casas vizinhas.");
+    }
+    return;
+  }
+  if (fase === "posicionar") {
+    if (navioAtual < TAMANHOS.length) {
+      instruir(`Posicione o ${NOMES_NAVIOS[navioAtual]} (${TAMANHOS[navioAtual]} casas) no seu mar.`,
+        `Clique na primeira casa. Ele fica ${direcaoAtual[1] === 1 ? "na horizontal, para a direita" : "na vertical, para baixo"}. Gire com R ou com o botão direito.`);
+    } else {
+      instruir("Frota pronta. Clique em Iniciar batalha.", "Ainda dá para desfazer o último navio ou sortear tudo de novo.");
+    }
+  } else if (fase === "batalha") {
+    if (turno === "jogador") instruir("Sua vez: escolha uma casa no mar inimigo.", "Casas com marca já foram atingidas e não aceitam tiro.");
+    else instruir("Vez do computador");
+  }
+}
+
+// ============================================================
+//  TABULEIROS: construídos uma vez, depois só atualizados
+// ============================================================
+function construirTabela(id) {
+  const tabela = $(id);
+  tabela.innerHTML = "";
+  celulas[id] = [];
+  const cab = document.createElement("tr");
+  cab.appendChild(document.createElement("th"));
+  for (let j = 0; j < TAMANHO; j++) {
+    const th = document.createElement("th"); th.textContent = j + 1; th.scope = "col"; cab.appendChild(th);
+  }
+  tabela.appendChild(cab);
+
+  for (let i = 0; i < TAMANHO; i++) {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th"); th.textContent = LETRAS[i]; th.scope = "row"; tr.appendChild(th);
+    celulas[id].push([]);
+    for (let j = 0; j < TAMANHO; j++) {
+      const td = document.createElement("td");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "casa";
+      b.tabIndex = (i === 0 && j === 0) ? 0 : -1;
+      b.addEventListener("click", () => id === "mar-jogador" ? cliqueJogador(i, j) : cliqueInimigo(i, j));
+      b.addEventListener("mouseenter", () => mirar(id, i, j));
+      b.addEventListener("focus", () => mirar(id, i, j));
+      b.addEventListener("mouseleave", () => desmirar(id));
+      b.addEventListener("keydown", e => navegar(e, id, i, j));
+      if (id === "mar-jogador") b.addEventListener("contextmenu", e => {
+        if (fase === "posicionar") { e.preventDefault(); girar(); }
+      });
+      td.appendChild(b);
+      tr.appendChild(td);
+      celulas[id][i].push(b);
+    }
+    tabela.appendChild(tr);
+  }
+}
+
+// Setas do teclado movem o foco pela matriz (soma de vetores ±e1, ±e2)
+function navegar(e, id, i, j) {
+  const passos = { ArrowDown: E1, ArrowUp: escalar(-1, E1), ArrowRight: E2, ArrowLeft: escalar(-1, E2) };
+  const v = passos[e.key];
+  if (!v) return;
+  e.preventDefault();
+  const q = somaVetor([i, j], v);
+  if (dentro(q)) focarCasa(id, q[0], q[1], true);
+}
+
+function focarCasa(id, i, j, darFoco) {
+  for (const linha of celulas[id]) for (const b of linha) b.tabIndex = -1;
+  const b = celulas[id][i][j];
+  b.tabIndex = 0;
+  if (darFoco) b.focus();
+}
+
+function mirar(id, i, j) {
+  if (id === "mar-jogador") {
+    mira = [i, j];
+    pintarPrevia();
+  } else if (fase === "batalha" && modo === "normal") {
+    $("mira-inimigo").textContent = pc.tiros[i][j] ? `${nomeCasa([i, j])} já atingida` : `mira ${nomeCasa([i, j])}  t = (${i}, ${j})`;
+  }
+}
+
+function desmirar(id) {
+  if (id === "mar-jogador") { mira = null; pintarPrevia(); }
+  else $("mira-inimigo").textContent = "";
+}
+
+// Pré-visualização do navio a posicionar
+function pintarPrevia() {
+  for (const linha of celulas["mar-jogador"]) for (const b of linha) b.classList.remove("previa-ok", "previa-ruim");
+  if (fase !== "posicionar" || !mira || navioAtual >= TAMANHOS.length) { $("mira-jogador").textContent = ""; return; }
+  const casas = casasDoNavio(mira, direcaoAtual, TAMANHOS[navioAtual]);
+  const ok = podeColocar(jogador.ids, casas);
+  for (const p of casas) if (dentro(p)) celulas["mar-jogador"][p[0]][p[1]].classList.add(ok ? "previa-ok" : "previa-ruim");
+  $("mira-jogador").textContent = ok ? `${nomeCasa(mira)} → ${nomeCasa(casas[casas.length - 1])}` : "não cabe aqui";
+}
+
+const DESCRICAO = { agua: "água, ainda não atingida", navio: "seu navio", acerto: "navio atingido",
+                    afundado: "navio afundado", erro: "tiro na água", revelado: "navio inimigo não encontrado" };
+
+function pintarTabuleiro(id, lado, esconder, ult) {
+  for (let i = 0; i < TAMANHO; i++) {
+    for (let j = 0; j < TAMANHO; j++) {
+      const b = celulas[id][i][j];
+      const c = lado.tab[i][j];
+      const n = lado.ids[i][j];
+      let estado = "agua", texto = "";
+      if (c === ACERTO) { estado = lado.vidas[n] === 0 ? "afundado" : "acerto"; texto = "X"; }
+      else if (c === ERRO) { estado = "erro"; texto = "•"; }
+      else if (c === NAVIO && !esconder) estado = "navio";
+      else if (c === NAVIO && fase === "fim") estado = "revelado";
+
+      b.className = "casa" + (estado !== "agua" ? " " + estado : "");
+      if (esconder && modo === "normal" && fase === "batalha" && turno === "jogador" && !lado.tiros[i][j]) b.classList.add("alvo");
+      if (ult && ult[0] === i && ult[1] === j) b.classList.add("ultimo");
+      const ehDica = esconder && dica.alvo && dica.alvo[0] === i && dica.alvo[1] === j && !lado.tiros[i][j];
+      if (ehDica) b.classList.add("dica");
+      b.textContent = texto;
+      b.setAttribute("aria-label", `${nomeCasa([i, j])}: ${DESCRICAO[estado]}${ehDica ? " (casa da dica)" : ""}`);
+    }
+  }
+}
+
+function pintarFrota(elId, lado, ehJogador) {
+  const ul = $(elId);
+  ul.innerHTML = "";
+  TAMANHOS.forEach((tam, n) => {
+    const li = document.createElement("li");
+    const afundou = lado.vidas[n] === 0;
+    if (afundou) li.classList.add("afundou");
+    if (ehJogador && fase === "posicionar") {
+      if (n < navioAtual) li.classList.add("feito");
+      if (n === navioAtual) li.classList.add("atual");
+    }
+    const nome = document.createElement("span");
+    nome.className = "nome";
+    nome.textContent = NOMES_NAVIOS[n] + (afundou ? " (afundado)" : "");
+    const pips = document.createElement("span");
+    pips.className = "pips";
+    const dano = ehJogador ? tam - lado.vidas[n] : 0;   // do inimigo, só se sabe quando afunda
+    for (let k = 0; k < tam; k++) {
+      const p = document.createElement("span");
+      p.className = "pip" + (k < dano ? " dano" : "");
+      pips.appendChild(p);
+    }
+    li.append(nome, pips);
+    ul.appendChild(li);
+  });
+}
+
+function pintarDiario() {
+  const ul = $("diario");
+  ul.innerHTML = "";
+  if (!diario.length) {
+    ul.innerHTML = `<li class="vazio">${fase === "posicionar" ? "Os tiros aparecem aqui quando a batalha começar." : "Nenhum tiro ainda."}</li>`;
+    return;
+  }
+  for (const r of diario.slice(0, 30)) {
+    const li = document.createElement("li");
+    const classe = (r.quem === "Você" || r.quem === "Alfa") ? "voce" : (r.quem === "Dica" ? "dica" : "");
+    li.innerHTML = `<span class="quem ${classe}">${r.quem}</span> em ${r.casa}: ${r.texto}`;
+    ul.appendChild(li);
+  }
+}
+
+function atualizarTudo() {
+  document.body.classList.toggle("posicionando", fase === "posicionar");
+  const ehExib = modo === "exibicao";
+  $("bloco-jogador").classList.toggle("ativo", ehExib ? fase === "batalha" && exib.vez === "beta" : fase === "posicionar");
+  $("bloco-inimigo").classList.toggle("ativo", ehExib ? fase === "batalha" && exib.vez === "alfa" : fase === "batalha" && turno === "jogador");
+  $("titulo-jogador").textContent = ehExib ? "Mar do Alfa" : "Seu mar";
+  $("titulo-inimigo").textContent = ehExib ? "Mar do Beta" : "Mar inimigo";
+  $("btn-novo").textContent = ehExib ? "Jogar você mesmo" : "Novo jogo";
+  $("selo-nivel").textContent = "nível " + NIVEIS[nivel].nome.toLowerCase();
+  $("btn-pausar").innerHTML = (exib.pausado ? "Continuar" : "Pausar") + " <kbd>P</kbd>";
+  $("btn-iniciar").disabled = navioAtual < TAMANHOS.length;
+  $("btn-desfazer").disabled = navioAtual === 0;
+  $("btn-girar").disabled = navioAtual >= TAMANHOS.length;
+
+  pintarTabuleiro("mar-jogador", jogador, false, ultimo.jogador);
+  pintarTabuleiro("mar-inimigo", pc, !ehExib, ultimo.pc);     // na exibição os dois mares ficam à mostra
+  pintarPrevia();
+  pintarFrota("frota-jogador", jogador, true);
+  pintarFrota("frota-inimigo", pc, ehExib);
+  pintarDiario();
+  pintarDica();
+  atualizarInstrucao();
+
+  $("vidas-jogador").textContent = "vetor de vidas v = [" + jogador.vidas.join(", ") + "]";
+  $("vidas-pc").textContent      = "vetor de vidas v = [" + (ehExib ? pc.vidas : pc.vidas.map(x => x === 0 ? 0 : "?")).join(", ") + "]";
+  if (ehExib) {
+    // acertos de cada lado = Σ (N ∘ T) do mar adversário
+    $("st-tiros").textContent = exib.rodada;           $("rot-1").textContent = "rodada";
+    $("st-acertos").textContent = acertosNoMar(pc);     $("rot-2").textContent = "acertos Alfa";
+    $("st-precisao").textContent = acertosNoMar(jogador); $("rot-3").textContent = "acertos Beta";
+  } else {
+    $("st-tiros").textContent = stats.tiros;           $("rot-1").textContent = "tiros";
+    $("st-acertos").textContent = stats.acertos;       $("rot-2").textContent = "acertos";
+    $("st-precisao").textContent = precisao();         $("rot-3").textContent = "precisão";
+  }
+  atualizarAlgebra();
+}
+
+function precisao() { return stats.tiros ? Math.round(100 * stats.acertos / stats.tiros) + "%" : "–"; }
+
+// ============================================================
+//  POSICIONAMENTO DO JOGADOR
+// ============================================================
+function girar() {
+  if (fase !== "posicionar" || navioAtual >= TAMANHOS.length) return;
+  const antes = direcaoAtual;
+  direcaoAtual = matrizVezesVetor(MATRIZ_TROCA, direcaoAtual);
+  $("alg-navio").textContent =
+    "Girando o vetor direção com a matriz de troca R:\n\n" +
+    "  R · d = | 0 1 | · | " + antes[0] + " |  =  | " + direcaoAtual[0] + " |\n" +
+    "          | 1 0 |   | " + antes[1] + " |     | " + direcaoAtual[1] + " |\n\n" +
+    "O navio agora fica " + (direcaoAtual[1] === 1 ? "na horizontal." : "na vertical.");
+  pintarPrevia();
+  atualizarInstrucao();
+}
+
+function cliqueJogador(i, j) {
+  if (fase !== "posicionar" || navioAtual >= TAMANHOS.length) return;
+  const casas = casasDoNavio([i, j], direcaoAtual, TAMANHOS[navioAtual]);
+  if (!podeColocar(jogador.ids, casas)) {
+    const fora = casas.some(p => !dentro(p));
+    instruir(`O ${NOMES_NAVIOS[navioAtual]} não cabe a partir de ${nomeCasa([i, j])}.`,
+      fora ? "Ele passaria da borda do mar. Escolha uma casa mais para dentro ou gire com R."
+           : "Ele ficaria em cima de outro navio. Escolha outra casa ou gire com R.");
+    return;
+  }
+  colocarNavio(jogador, navioAtual, casas);
+  mostrarNavioAlg({ origem: [i, j], direcao: direcaoAtual, n: navioAtual, casas });
+  navioAtual++;
+  atualizarTudo();
+  if (navioAtual === TAMANHOS.length) $("btn-iniciar").focus();
+}
+
+function desfazer() {
+  if (fase !== "posicionar" || navioAtual === 0) return;
+  navioAtual--;
+  removerNavio(jogador, navioAtual);
+  mostrarNavioAlg(null);
+  atualizarTudo();
+}
+
+function sortearJogador() {
+  if (fase !== "posicionar") return;
+  jogador = novoLado();
+  posicionarAleatorio(jogador);
+  navioAtual = TAMANHOS.length;
+  $("alg-navio").textContent = jogador.navios.map((casas, n) => {
+    const d = casas[1][0] - casas[0][0] === 1 ? E1 : E2;
+    return `${NOMES_NAVIOS[n].padEnd(13)} P0 = (${casas[0].join(", ")})  d = (${d.join(", ")})`;
+  }).join("\n");
+  atualizarTudo();
+}
+
+function iniciarBatalha() {
+  if (navioAtual < TAMANHOS.length) return;
+  fase = "batalha";
+  turno = "jogador";
+  atualizarTudo();
+  focarCasa("mar-inimigo", 0, 0, true);
+}
+
+function mostrarNavioAlg(info) {
+  const el = $("alg-navio");
+  if (!info) {
+    el.textContent = "Direção atual d = (" + direcaoAtual.join(", ") + ")\n" +
+      "e1 = (1, 0) → vertical   |   e2 = (0, 1) → horizontal";
+    return;
+  }
+  let t = `${NOMES_NAVIOS[info.n]}: P0 = (${info.origem.join(", ")}),  d = (${info.direcao.join(", ")})\n\n`;
+  info.casas.forEach((p, k) => {
+    t += `  P${k} = P0 + ${k}·d = (${info.origem.join(", ")}) + (${escalar(k, info.direcao).join(", ")}) = (${p.join(", ")})  → ${nomeCasa(p)}\n`;
+  });
+  el.textContent = t;
+}
+
+// ============================================================
+//  TIROS
+// ============================================================
+function atirar(lado, p) {
+  const [i, j] = p;
+  lado.tiros[i][j] = 1;
+  if (lado.tab[i][j] === NAVIO) {
+    lado.tab[i][j] = ACERTO;
+    const n = lado.ids[i][j];
+    lado.vidas[n]--;
+    if (lado.vidas[n] === 0) return { acerto: true, afundou: n, texto: `acertou e afundou o ${NOMES_NAVIOS[n]}!` };
+    return { acerto: true, afundou: -1, texto: "acertou!" };
+  }
+  lado.tab[i][j] = ERRO;
+  return { acerto: false, afundou: -1, texto: "água." };
+}
+
+function perdeu(lado) { return lado.vidas.reduce((a, b) => a + b, 0) === 0; }
+
+function registrar(quem, p, r) { diario.unshift({ quem, casa: nomeCasa(p), texto: r.texto }); }
+
+function cliqueInimigo(i, j) {
+  if (fase !== "batalha" || turno !== "jogador") return;
+  if (pc.tiros[i][j]) {
+    instruir(`Você já atirou em ${nomeCasa([i, j])}.`, "Escolha uma casa sem marca no mar inimigo.");
+    return;
+  }
+  const r = atirar(pc, [i, j]);
+  stats.tiros++;
+  if (r.acerto) stats.acertos++;
+  tiroContaParaDica(i, j);
+  ultimo.pc = [i, j];
+  registrar("Você", [i, j], r);
+  mostrarTiroAlg([i, j], r);
+
+  if (perdeu(pc)) { fim(true); return; }
+
+  turno = "pc";
+  atualizarTudo();
+  const partida = idPartida;
+  setTimeout(() => { if (partida === idPartida) turnoComputador(); }, ATRASO_PC);
+}
+
+// Uma jogada de computador: escolhe o alvo, atira e atualiza a fila de alvos.
+// Usada pelo computador no modo normal e pelos dois computadores na exibição.
+function jogadaIA(alvoLado, fila, nome) {
+  if (nivel === "facil") {
+    const alvo = sortearLivre(alvoLado, false);
+    const r = atirar(alvoLado, alvo);
+    $("alg-pc").textContent = `Nível fácil: ${nome} só sorteia casas t = (i, j) com T[i][j] = 0.\nÚltimo sorteio: t = (${alvo.join(", ")}) → ${nomeCasa(alvo)}.`;
+    registrar(nome, alvo, r);
+    return { alvo, r };
+  }
+  if (nivel === "dificil") {
+    const { alvo, explicacao } = alvoDificil(alvoLado);
+    const r = atirar(alvoLado, alvo);
+    $("alg-pc").textContent = `${nome} (difícil): ${explicacao}`;
+    registrar(nome, alvo, r);
+    return { alvo, r };
+  }
+  const alvo = escolherAlvo(alvoLado, fila);
+  const r = atirar(alvoLado, alvo);
+  if (r.acerto && r.afundou === -1) {
+    // Estratégia com vetores: soma os vetores vizinhos (±e1, ±e2) à posição atingida
+    let t = `${nome}: acerto em P = (${alvo.join(", ")}) → ${nomeCasa(alvo)}. Próximos alvos:\n\n`;
+    for (const v of VIZINHOS) {
+      const q = somaVetor(alvo, v);
+      const valido = dentro(q) && !alvoLado.tiros[q[0]][q[1]];
+      t += `  P + (${v.join(", ").padStart(5)}) = (${q.join(", ")})  ${valido ? "→ " + nomeCasa(q) : "descartado"}\n`;
+      if (valido) fila.push(q);
+    }
+    $("alg-pc").textContent = t;
+  }
+  if (r.afundou >= 0) {
+    fila.length = 0;     // esvazia a fila (o mesmo vetor, sem criar outro)
+    $("alg-pc").textContent = `${nome} afundou o ${NOMES_NAVIOS[r.afundou]}. A fila de alvos foi esvaziada;\nvolta a atirar aleatoriamente.`;
+  }
+  registrar(nome, alvo, r);
+  return { alvo, r };
+}
+
+function turnoComputador() {
+  if (fase !== "batalha" || modo !== "normal") return;
+  const { alvo } = jogadaIA(jogador, filaAlvosPc, "Computador");
+  ultimo.jogador = alvo;
+
+  if (perdeu(jogador)) { fim(false); return; }
+  turno = "jogador";
+  atualizarTudo();
+}
+
+function escolherAlvo(lado, fila) {
+  while (fila.length) {
+    const q = fila.shift();
+    if (!lado.tiros[q[0]][q[1]]) return q;
+  }
+  while (true) {
+    const p = [rand(TAMANHO), rand(TAMANHO)];
+    if (!lado.tiros[p[0]][p[1]]) return p;
+  }
+}
+
+// Sorteia uma casa sem tiro. Com 'xadrez', só casas com i + j par.
+function sortearLivre(lado, xadrez) {
+  const livres = [];
+  for (let i = 0; i < TAMANHO; i++)
+    for (let j = 0; j < TAMANHO; j++)
+      if (!lado.tiros[i][j] && (!xadrez || (i + j) % 2 === 0)) livres.push([i, j]);
+  if (!livres.length) return sortearLivre(lado, false);
+  return escolher(livres);
+}
+
+function livre(lado, p) { return dentro(p) && !lado.tiros[p[0]][p[1]]; }
+
+// Nível difícil:
+//  1) acertos em linha -> direção d = P2 - P1 e segue a reta nos dois sentidos
+//  2) acerto isolado    -> vizinhas P ± e1, P ± e2
+//  3) sem pista         -> sorteio em xadrez (i + j par)
+// "Acerto aberto" = casa atingida de um navio que ainda não afundou (o afundamento é anunciado).
+function alvoDificil(lado) {
+  const abertos = [];
+  for (let i = 0; i < TAMANHO; i++)
+    for (let j = 0; j < TAMANHO; j++)
+      if (lado.tab[i][j] === ACERTO && lado.vidas[lado.ids[i][j]] > 0) abertos.push([i, j]);
+  const aberto = p => abertos.some(a => a[0] === p[0] && a[1] === p[1]);
+
+  for (const P1 of abertos) {
+    for (const d of [E1, E2]) {
+      const P2 = somaVetor(P1, d);
+      if (!aberto(P2)) continue;
+      // anda pela reta P1 + k·d para frente e para trás até a ponta
+      let frente = P2; while (aberto(somaVetor(frente, d))) frente = somaVetor(frente, d);
+      let tras = P1;   while (aberto(somaVetor(tras, escalar(-1, d)))) tras = somaVetor(tras, escalar(-1, d));
+      const opcoes = [somaVetor(frente, d), somaVetor(tras, escalar(-1, d))];
+      const alvo = opcoes.find(p => livre(lado, p));
+      if (alvo) return { alvo, explicacao:
+        `dois acertos em linha.\n  d = P2 − P1 = (${P2.join(", ")}) − (${P1.join(", ")}) = (${d.join(", ")})\n` +
+        `  próximo ponto da reta: ${vet(alvo)} → ${nomeCasa(alvo)}` };
+    }
+  }
+  for (const P of abertos) {
+    for (const v of VIZINHOS) {
+      const q = somaVetor(P, v);
+      if (livre(lado, q)) return { alvo: q, explicacao:
+        `acerto isolado em P = ${vet(P)}.\n  testa a vizinha P + ${vet(v)} = ${vet(q)} → ${nomeCasa(q)}` };
+    }
+  }
+  const alvo = sortearLivre(lado, true);
+  return { alvo, explicacao:
+    `sem pista, sorteia só casas com i + j par (xadrez).\n  t = ${vet(alvo)}: ${alvo[0]} + ${alvo[1]} = ${alvo[0] + alvo[1]} → ${nomeCasa(alvo)}` };
+}
+
+// Σ (N ∘ T): quantas casas com navio já foram atingidas nesse mar
+function acertosNoMar(lado) {
+  const N = lado.ids.map(linha => linha.map(x => x >= 0 ? 1 : 0));
+  return somaEntradas(hadamard(N, lado.tiros));
+}
+
+// ============================================================
+//  MODO EXIBIÇÃO: computador Alfa x computador Beta
+//  Alfa defende o mar da esquerda e atira no da direita; Beta faz o contrário.
+// ============================================================
+function velocidadeExib() { return SEM_ANIMACAO ? Math.max(700, +$("sel-velocidade").value) : +$("sel-velocidade").value; }
+
+function novaExibicao() {
+  idPartida++;
+  modo = "exibicao";
+  document.body.classList.add("exibicao");
+  jogador = novoLado(); posicionarAleatorio(jogador);   // frota Alfa
+  pc = novoLado();      posicionarAleatorio(pc);        // frota Beta
+  fase = "batalha";
+  turno = "exibicao";
+  navioAtual = TAMANHOS.length;
+  filaAlvosPc = [];                                     // fila de alvos do Beta
+  exib = { pausado: false, vez: "alfa", filaAlfa: [], rodada: 1, contagem: 0, vencedor: "" };
+  ultimo = { jogador: null, pc: null };
+  stats = { tiros: 0, acertos: 0 };
+  diario = [];
+  dica = { estado: "livre", pergunta: null, alvo: null, espera: 0, resultado: "" };
+  $("alg-tiro").textContent = "Nenhum tiro ainda.";
+  $("alg-pc").textContent = "Nenhum computador acertou um navio ainda.";
+  $("mira-inimigo").textContent = "";
+  $("mira-jogador").textContent = "";
+  $("alg-navio").textContent = "Frotas sorteadas para os dois computadores.";
+  atualizarTudo();
+  agendarExibicao(900);
+}
+
+function agendarExibicao(ms) {
+  const partida = idPartida;
+  setTimeout(() => { if (partida === idPartida && modo === "exibicao") passoExibicao(); }, ms);
+}
+
+function passoExibicao() {
+  if (exib.pausado || fase !== "batalha") return;
+  if (exib.vez === "alfa") {
+    const { alvo, r } = jogadaIA(pc, exib.filaAlfa, "Alfa");
+    ultimo.pc = alvo;
+    mostrarTiroAlg(alvo, r);
+    if (perdeu(pc)) return fimExibicao("Alfa");
+    exib.vez = "beta";
+  } else {
+    const { alvo } = jogadaIA(jogador, filaAlvosPc, "Beta");
+    ultimo.jogador = alvo;
+    if (perdeu(jogador)) return fimExibicao("Beta");
+    exib.vez = "alfa";
+    exib.rodada++;
+  }
+  atualizarTudo();
+  agendarExibicao(velocidadeExib());
+}
+
+function fimExibicao(vencedor) {
+  fase = "fim";
+  exib.vencedor = vencedor;
+  exib.contagem = 8;
+  atualizarTudo();
+  contagemExibicao(idPartida);
+}
+
+// Conta os segundos até começar a próxima exibição (para enquanto estiver pausado)
+function contagemExibicao(partida) {
+  setTimeout(() => {
+    if (partida !== idPartida || modo !== "exibicao") return;
+    if (!exib.pausado) exib.contagem--;
+    if (exib.contagem <= 0) { novaExibicao(); return; }
+    atualizarInstrucao();
+    contagemExibicao(partida);
+  }, 1000);
+}
+
+function alternarPausa() {
+  if (modo !== "exibicao") return;
+  exib.pausado = !exib.pausado;
+  atualizarTudo();
+  if (!exib.pausado && fase === "batalha") agendarExibicao(250);
+}
+
+function irParaExibicao() {
+  limparTutorial();
+  document.body.classList.add("jogando");
+  novaExibicao();
+  window.scrollTo(0, 0);
+}
+
+function fim(venceu) {
+  fase = "fim";
+  atualizarTudo();
+  instruir(venceu ? "Você venceu a partida." : "O computador venceu a partida.",
+    "Os navios inimigos que sobraram estão marcados com borda laranja. Clique em Novo jogo para jogar outra vez.");
+  $("fim-titulo").textContent = venceu ? "Vitória" : "Derrota";
+  $("fim-texto").textContent = venceu
+    ? `Você afundou os ${TAMANHOS.length} navios inimigos antes do computador.`
+    : `O computador afundou seus ${TAMANHOS.length} navios primeiro.`;
+  $("fim-texto").textContent += ` Nível ${NIVEIS[nivel].nome.toLowerCase()}.`;
+  $("fim-tiros").textContent = stats.tiros;
+  $("fim-acertos").textContent = stats.acertos;
+  $("fim-precisao").textContent = precisao();
+  $("dlg-fim").showModal();
+}
+
+function mostrarTiroAlg(p, r) {
+  const valor = r.acerto ? 2 : 1;
+  $("alg-tiro").textContent =
+    `t = (${p[0]}, ${p[1]})  → casa ${nomeCasa(p)}\n\n` +
+    `Consulta à matriz: M[${p[0]}][${p[1]}] = ${r.acerto ? "N (navio)" : "~ (água)"}\n` +
+    `Estado atualizado: E[${p[0]}][${p[1]}] = ${valor}\n` +
+    `Resultado: ${r.texto}`;
+}
+
+// ============================================================
+//  CAIXA DE DICAS
+//  A pergunta é uma conta de álgebra linear cuja RESPOSTA é o vetor
+//  (linha, coluna) de uma casa com navio inimigo ainda não atingida.
+//  Acertou a conta: a casa fica marcada no mar inimigo.
+//  Depois de responder (certo ou errado), espera alguns tiros.
+// ============================================================
+// A espera entre perguntas depende do nível: NIVEIS[nivel].espera
+let dica = { estado: "livre", pergunta: null, alvo: null, espera: 0, resultado: "" };
+
+function escolher(vetor) { return vetor[rand(vetor.length)]; }
+function vet(v) { return `(${v.join(", ")})`; }
+function num(x) { return x < 0 ? `(${x})` : String(x); }   // negativo entre parênteses na conta
+
+// Casas com navio que o jogador ainda não atingiu (percorre a matriz ids)
+function casasNavioIntactas() {
+  const casas = [];
+  for (let i = 0; i < TAMANHO; i++)
+    for (let j = 0; j < TAMANHO; j++)
+      if (pc.ids[i][j] >= 0 && !pc.tiros[i][j]) casas.push([i, j]);
+  return casas;
+}
+
+// Cada gerador recebe a casa-alvo T e monta uma conta cujo resultado é T
+const GERADORES_DICA = [
+  // 1) Reta do navio: P_k = P0 + k·d
+  function (T) {
+    const opcoes = [];
+    for (const d of VIZINHOS) for (let k = 1; k <= 3; k++) {
+      const P0 = somaVetor(T, escalar(-k, d));
+      if (dentro(P0)) opcoes.push([P0, d, k]);
+    }
+    const [P0, d, k] = escolher(opcoes);
+    return {
+      enunciado: `Um navio inimigo está na reta P<sub>k</sub> = P₀ + k·d, com P₀ = ${vet(P0)} e d = ${vet(d)}. Calcule P<sub>${k}</sub>.`,
+      matriz: "",
+      conta: `P${k} = ${vet(P0)} + ${k}·${vet(d)} = ${vet(P0)} + ${vet(escalar(k, d))} = ${vet(T)}`,
+      metodo: "Multiplique cada componente de d por k e some com P₀."
+    };
+  },
+  // 2) Matriz de troca R vezes um vetor
+  function (T) {
+    const v = [T[1], T[0]];
+    return {
+      enunciado: `Multiplique a matriz de troca R pelo vetor v = ${vet(v)}.`,
+      matriz: `R = | 0 1 |      v = | ${v[0]} |\n    | 1 0 |          | ${v[1]} |`,
+      conta: `R·v = (0·${v[0]} + 1·${v[1]}, 1·${v[0]} + 0·${v[1]}) = ${vet(T)}`,
+      metodo: "Cada linha de R faz um produto escalar com v."
+    };
+  },
+  // 3) Soma de vetores
+  function (T) {
+    const u = [rand(TAMANHO), rand(TAMANHO)];
+    const w = [T[0] - u[0], T[1] - u[1]];
+    return {
+      enunciado: `Some os vetores u = ${vet(u)} e w = ${vet(w)}.`,
+      matriz: "",
+      conta: `u + w = (${u[0]} + ${num(w[0])}, ${u[1]} + ${num(w[1])}) = ${vet(T)}`,
+      metodo: "Some componente com componente: primeiro com primeiro, segundo com segundo."
+    };
+  },
+  // 4) Matriz 2x2 de cisalhamento vezes um vetor
+  function (T) {
+    const v = [T[0] - T[1], T[1]];
+    return {
+      enunciado: `Calcule M·v, com a matriz M e o vetor v abaixo.`,
+      matriz: `M = | 1 1 |      v = | ${String(v[0]).padStart(2)} |\n    | 0 1 |          | ${String(v[1]).padStart(2)} |`,
+      conta: `M·v = (1·${num(v[0])} + 1·${v[1]}, 0·${num(v[0])} + 1·${v[1]}) = ${vet(T)}`,
+      metodo: "Linha 1 de M vezes v dá a 1ª componente; linha 2 de M vezes v dá a 2ª."
+    };
+  },
+];
+
+// ---------- Perguntas do nível FÁCIL ----------
+const GERADORES_FACIL = [
+  // Soma de vetores com números não negativos
+  function (T) {
+    const u = [rand(T[0] + 1), rand(T[1] + 1)];
+    const w = [T[0] - u[0], T[1] - u[1]];
+    return {
+      enunciado: `Some os vetores u = ${vet(u)} e w = ${vet(w)}.`, matriz: "",
+      conta: `u + w = (${u[0]} + ${w[0]}, ${u[1]} + ${w[1]}) = ${vet(T)}`,
+      metodo: "Some o primeiro número com o primeiro e o segundo com o segundo."
+    };
+  },
+  // Subtração de vetores
+  function (T) {
+    const w = [1 + rand(3), 1 + rand(3)];
+    const u = [T[0] + w[0], T[1] + w[1]];
+    return {
+      enunciado: `Calcule u − w, com u = ${vet(u)} e w = ${vet(w)}.`, matriz: "",
+      conta: `u − w = (${u[0]} − ${w[0]}, ${u[1]} − ${w[1]}) = ${vet(T)}`,
+      metodo: "Subtraia componente por componente."
+    };
+  },
+  // Um passo na reta: P0 + d
+  function (T) {
+    const opcoes = VIZINHOS.map(d => [somaVetor(T, escalar(-1, d)), d]).filter(([P0]) => dentro(P0));
+    const [P0, d] = escolher(opcoes);
+    return {
+      enunciado: `O navio começa em P₀ = ${vet(P0)} e anda um passo na direção d = ${vet(d)}. Calcule P₀ + d.`, matriz: "",
+      conta: `P₀ + d = ${vet(P0)} + ${vet(d)} = ${vet(T)}`,
+      metodo: "Some o vetor direção d ao ponto P₀."
+    };
+  },
+];
+
+// ---------- Perguntas do nível DIFÍCIL ----------
+function mat2(nome, M, v, nomeV) {   // desenha "M = |a b|  v = |x|" em duas linhas
+  const w = Math.max(...M.flat().map(x => String(x).length));
+  const c = x => String(x).padStart(w);
+  const wv = Math.max(...v.map(x => String(x).length));
+  const cv = x => String(x).padStart(wv);
+  const esp = " ".repeat(nome.length + 3);
+  return `${nome} = | ${c(M[0][0])} ${c(M[0][1])} |      ${nomeV} = | ${cv(v[0])} |\n${esp}| ${c(M[1][0])} ${c(M[1][1])} |      ${" ".repeat(nomeV.length)}   | ${cv(v[1])} |`;
+}
+const GERADORES_DIFICIL = [
+  // Sistema linear M·x = b (a resposta é x)
+  function (T) {
+    let M;
+    do { M = [[1 + rand(3), 1 + rand(3)], [1 + rand(3), 1 + rand(3)]]; }
+    while (M[0][0] * M[1][1] - M[0][1] * M[1][0] === 0);       // det ≠ 0: solução única
+    const b = matrizVezesVetor(M, T);
+    const det = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    return {
+      enunciado: `Resolva o sistema linear M·x = b. O vetor x é a posição do navio.`,
+      matriz: mat2("M", M, b, "b"),
+      conta: `det M = ${det} ≠ 0, solução única x = ${vet(T)}. Conferindo: M·x = (${M[0][0]}·${T[0]} + ${M[0][1]}·${T[1]}, ${M[1][0]}·${T[0]} + ${M[1][1]}·${T[1]}) = ${vet(b)}`,
+      metodo: "Isole uma incógnita numa equação e substitua na outra (ou use a inversa de M)."
+    };
+  },
+  // Transformação afim A·u + v
+  function (T) {
+    const A = [[rand(4) - 1, rand(4) - 1], [rand(4) - 1, rand(4) - 1]];
+    const u = [rand(4), rand(4)];
+    const Au = matrizVezesVetor(A, u);
+    const v = [T[0] - Au[0], T[1] - Au[1]];
+    return {
+      enunciado: `Calcule A·u + v, com v = ${vet(v)}.`,
+      matriz: mat2("A", A, u, "u"),
+      conta: `A·u = ${vet(Au)}; A·u + v = (${Au[0]} + ${num(v[0])}, ${Au[1]} + ${num(v[1])}) = ${vet(T)}`,
+      metodo: "Primeiro faça A·u (cada linha de A vezes u), depois some v."
+    };
+  },
+  // Composição R·(S·v)
+  function (T) {
+    const v = [T[1] - T[0], T[0]];      // v = S⁻¹·(R·T)
+    const Sv = [v[0] + v[1], v[1]];
+    return {
+      enunciado: `Calcule R·(S·v): primeiro aplique S em v, depois a matriz de troca R = |0 1; 1 0|.`,
+      matriz: mat2("S", [[1, 1], [0, 1]], v, "v"),
+      conta: `S·v = (${num(v[0])} + ${v[1]}, ${v[1]}) = ${vet(Sv)}; R·(S·v) = ${vet([Sv[1], Sv[0]])}`,
+      metodo: "Faça a conta de dentro para fora: S·v primeiro, depois troque as componentes com R."
+    };
+  },
+  // Combinação linear 2·u − w
+  function (T) {
+    const u = [rand(6), rand(6)];
+    const w = [2 * u[0] - T[0], 2 * u[1] - T[1]];
+    return {
+      enunciado: `Calcule a combinação linear 2·u − w, com u = ${vet(u)} e w = ${vet(w)}.`, matriz: "",
+      conta: `2·u − w = ${vet(escalar(2, u))} − ${vet(w)} = ${vet(T)}`,
+      metodo: "Multiplique u por 2 e depois subtraia w, componente por componente."
+    };
+  },
+];
+
+const GERADORES_POR_NIVEL = { facil: GERADORES_FACIL, medio: GERADORES_DICA, dificil: GERADORES_DIFICIL };
+
+function pedirDica() {
+  if (fase !== "batalha" || dica.estado !== "livre") return;
+  const intactas = casasNavioIntactas();
+  if (!intactas.length) return;
+  const alvo = escolher(intactas);
+  dica.pergunta = escolher(GERADORES_POR_NIVEL[nivel])(alvo);
+  dica.pergunta.alvo = alvo;
+  dica.estado = "pergunta";
+  pintarDica();
+  $("dica-i").focus();
+}
+
+function responderDica(e) {
+  e.preventDefault();
+  if (dica.estado !== "pergunta") return;
+  const ri = $("dica-i").value.trim(), rj = $("dica-j").value.trim();
+  if (ri === "" || rj === "") { $("dica-aviso").textContent = "Preencha as duas componentes do vetor."; return; }
+  const T = dica.pergunta.alvo;
+  const certo = Number(ri) === T[0] && Number(rj) === T[1];
+  if (certo) {
+    dica.alvo = T;
+    dica.resultado = `<p class="certo">Certo! ${vet(T)} é a casa ${nomeCasa(T)}.</p>` +
+      `<p class="conta">${dica.pergunta.conta}</p><p class="conta">A casa está piscando no mar inimigo. Atire nela.</p>`;
+    diario.unshift({ quem: "Dica", casa: nomeCasa(T), texto: "conta certa, navio localizado." });
+  } else {
+    // Não mostra a resposta certa: ela revelaria a posição do navio
+    dica.resultado = `<p class="errado">Resposta errada: ${vet([Number(ri), Number(rj)])} não é o resultado.</p>` +
+      `<p class="conta">Como fazer: ${dica.pergunta.metodo}</p>`;
+  }
+  dica.estado = "espera";
+  dica.espera = NIVEIS[nivel].espera;
+  dica.pergunta = null;
+  atualizarTudo();
+}
+
+// Chamado a cada tiro do jogador
+function tiroContaParaDica(i, j) {
+  if (dica.alvo && dica.alvo[0] === i && dica.alvo[1] === j) dica.alvo = null;
+  if (dica.estado === "espera") {
+    dica.espera--;
+    if (dica.espera <= 0) { dica.estado = "livre"; dica.resultado = ""; }
+  }
+}
+
+let chaveDica = "";   // só redesenha a caixa quando algo muda (não apaga o que está sendo digitado)
+function pintarDica() {
+  const caixa = $("caixa-dica");
+  const chave = [modo, fase, dica.estado, dica.espera, dica.resultado, idPartida].join("|");
+  if (chave === chaveDica) return;
+  chaveDica = chave;
+  if (modo === "exibicao") {
+    caixa.innerHTML = `<h3>Como os computadores escolhem o tiro</h3>
+      <ol>
+        <li>Sem pista, sorteiam uma casa <code>t = (i, j)</code> com <code>T[i][j] = 0</code> (ainda sem tiro).</li>
+        <li>Ao acertar em <code>P</code>, colocam na fila <code>P ± e₁</code> e <code>P ± e₂</code>: as 4 casas vizinhas.</li>
+        <li>Ao afundar um navio, esvaziam a fila e voltam a sortear.</li>
+      </ol>`;
+    return;
+  }
+  let html = `<h3>Caixa de dicas</h3>`;
+  if (fase === "posicionar") {
+    html += `<p class="sub">As dicas ficam disponíveis quando a batalha começar.</p>`;
+  } else if (fase === "fim") {
+    html += `<p class="sub">Partida encerrada.</p>`;
+  } else if (dica.estado === "livre") {
+    html += `<p class="sub">Resolva uma conta de álgebra linear (nível ${NIVEIS[nivel].nome.toLowerCase()}). A resposta é a posição de um navio inimigo.</p>` +
+            `<button class="btn btn-laranja" id="btn-dica">Pedir dica</button>`;
+  } else if (dica.estado === "pergunta") {
+    const q = dica.pergunta;
+    html += `<p class="enunciado">${q.enunciado}</p>` +
+      (q.matriz ? `<pre>${q.matriz}</pre>` : "") +
+      `<form class="resposta" id="form-dica" autocomplete="off">
+         <span>(</span><input id="dica-i" type="number" inputmode="numeric" aria-label="Primeira componente: linha">
+         <span>,</span><input id="dica-j" type="number" inputmode="numeric" aria-label="Segunda componente: coluna">
+         <span>)</span><button class="btn btn-laranja" type="submit">Responder</button>
+       </form>
+       <p class="ajuda" id="dica-aviso">O vetor é (linha, coluna), contando a partir de 0. Exemplo: (0, 0) é A1 e (2, 4) é C5.</p>`;
+  } else if (dica.estado === "espera") {
+    html += dica.resultado +
+      `<p class="espera">Nova pergunta em ${dica.espera} ${dica.espera === 1 ? "tiro" : "tiros"}.</p>`;
+  }
+  caixa.innerHTML = html;
+  const btn = $("btn-dica");
+  if (btn) btn.addEventListener("click", pedirDica);
+  const form = $("form-dica");
+  if (form) form.addEventListener("submit", responderDica);
+}
+
+// ============================================================
+//  PAINEL DE ÁLGEBRA
+// ============================================================
+function formatarMatriz(M, nome) {
+  let t = nome + " =\n";
+  M.forEach(linha => { t += "  | " + linha.join(" ") + " |\n"; });
+  return t;
+}
+
+function atualizarAlgebra() {
+  // Matriz de estado E: 0 desconhecido, 1 erro, 2 acerto
+  const E = pc.tab.map((linha, i) => linha.map((c, j) => !pc.tiros[i][j] ? 0 : (c === ACERTO ? 2 : 1)));
+  $("alg-matriz").textContent = formatarMatriz(E, "E");
+
+  // N (navios) e T (tiros) do inimigo
+  const N = pc.ids.map(linha => linha.map(x => x >= 0 ? 1 : 0));
+  const T = pc.tiros;
+  const H = hadamard(N, T);
+  const totalNavio = TAMANHOS.reduce((a, b) => a + b, 0);
+  $("alg-hadamard").textContent =
+    formatarMatriz(T, "T") + "\n" +
+    formatarMatriz(H, "N ∘ T") + "\n" +
+    `Σ (N ∘ T) = ${somaEntradas(H)} acertos de ${totalNavio} casas com navio\n` +
+    `Σ T       = ${somaEntradas(T)} tiros disparados`;
+}
+
+// ============================================================
+//  NAVEGAÇÃO ENTRE TELAS E CONFIRMAÇÃO
+// ============================================================
+function partidaEmAndamento() { return fase === "batalha" || (fase === "posicionar" && navioAtual > 0); }
+
+let acaoConfirmada = null;
+function confirmarSePreciso(acao) {
+  if (document.body.classList.contains("jogando") && modo === "normal" && partidaEmAndamento()) {
+    acaoConfirmada = acao;
+    $("dlg-confirma").showModal();
+    $("conf-nao").focus();
+  } else acao();
+}
+
+// ---------- Tutorial em tela própria ----------
+let tutorialPeloBotao = false;   // se abriu pelo botão, "Voltar" usa o histórico do navegador
+
+function abrirTutorial(secao) {
+  document.body.classList.add("tutorial");
+  if (location.hash !== "#tutorial") { tutorialPeloBotao = true; history.pushState({ tela: "tutorial" }, "", "#tutorial"); }
+  const alvo = secao && $(secao);
+  if (alvo && secao !== "como-jogar") alvo.scrollIntoView();
+  else window.scrollTo(0, 0);
+  $("btn-tutorial-voltar").focus();
+}
+
+function fecharTutorial() {
+  if (!document.body.classList.contains("tutorial")) return;
+  document.body.classList.remove("tutorial");
+  window.scrollTo(0, 0);
+  desenharSonar();               // religa o radar da tela inicial
+}
+
+function voltarDoTutorial() {
+  if (tutorialPeloBotao) { tutorialPeloBotao = false; history.back(); }   // o popstate fecha a tela
+  else { history.replaceState(null, "", location.pathname); fecharTutorial(); }
+}
+
+// Sai do tutorial sem deixar "#tutorial" na barra de endereço (ao começar um jogo)
+function limparTutorial() {
+  document.body.classList.remove("tutorial");
+  if (location.hash === "#tutorial") history.replaceState(null, "", location.pathname);
+  tutorialPeloBotao = false;
+}
+
+function irParaJogo() {
+  limparTutorial();
+  document.body.classList.add("jogando");
+  novoJogo();
+  window.scrollTo(0, 0);
+}
+function irParaInicio() {
+  document.body.classList.remove("jogando", "exibicao");
+  modo = "normal";
+  idPartida++;            // cancela turno pendente do computador e a exibição
+  fase = "inicio";
+  desenharSonar();
+  window.scrollTo(0, 0);
+}
+
+// ============================================================
+//  EVENTOS
+// ============================================================
+construirTabela("mar-jogador");
+construirTabela("mar-inimigo");
+
+document.querySelectorAll("[data-comecar]").forEach(b => b.addEventListener("click", irParaJogo));
+const botoesNivel = [...document.querySelectorAll("[data-nivel]")];
+botoesNivel.forEach((b, k) => {
+  b.addEventListener("click", () => escolherNivel(b.dataset.nivel));
+  b.addEventListener("keydown", e => {     // setas trocam a opção, como num grupo de rádio
+    const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!passo) return;
+    e.preventDefault();
+    const prox = botoesNivel[(k + passo + botoesNivel.length) % botoesNivel.length];
+    escolherNivel(prox.dataset.nivel); prox.focus();
+  });
+});
+escolherNivel(nivel);
+document.querySelectorAll("[data-tutorial]").forEach(b => b.addEventListener("click", e => {
+  e.preventDefault(); abrirTutorial(b.dataset.tutorial);
+}));
+document.querySelectorAll(".tutorial-abas a").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({ behavior: SEM_ANIMACAO ? "auto" : "smooth" });
+}));
+$("btn-tutorial-voltar").addEventListener("click", voltarDoTutorial);
+// Botão "voltar" do navegador também fecha o tutorial
+window.addEventListener("popstate", () => {
+  if (location.hash === "#tutorial") { if (!document.body.classList.contains("jogando")) document.body.classList.add("tutorial"); }
+  else fecharTutorial();
+});
+document.querySelectorAll("[data-exibicao]").forEach(b => b.addEventListener("click", irParaExibicao));
+$("btn-pausar").addEventListener("click", alternarPausa);
+$("btn-nova-exib").addEventListener("click", novaExibicao);
+$("btn-voltar").addEventListener("click", () => confirmarSePreciso(irParaInicio));
+$("btn-novo").addEventListener("click", () => confirmarSePreciso(novoJogo));
+$("btn-girar").addEventListener("click", girar);
+$("btn-desfazer").addEventListener("click", desfazer);
+$("btn-aleatorio").addEventListener("click", sortearJogador);
+$("btn-iniciar").addEventListener("click", iniciarBatalha);
+
+$("conf-sim").addEventListener("click", () => { $("dlg-confirma").close(); if (acaoConfirmada) acaoConfirmada(); });
+$("conf-nao").addEventListener("click", () => $("dlg-confirma").close());
+$("fim-jogar").addEventListener("click", () => { $("dlg-fim").close(); novoJogo(); });
+$("fim-ver").addEventListener("click", () => $("dlg-fim").close());
+
+// Lightbox de imagens de referência + destaque sincronizado entre lista e pinos
+const dlgZoom = $("dlg-zoom");
+function abrirZoom(el) {
+  $("zoom-img").src = el.dataset.zoom;
+  $("zoom-img").alt = el.dataset.zoomTitulo || "Imagem de referência";
+  $("zoom-titulo").textContent = el.dataset.zoomTitulo || "Referência da tela";
+  $("zoom-legenda").textContent = el.dataset.zoomLegenda || "";
+  dlgZoom.showModal();
+}
+document.querySelectorAll("[data-zoom]").forEach(el => {
+  el.addEventListener("click", e => {
+    if (e.target.closest(".pino")) return;
+    abrirZoom(el);
+  });
+});
+$("zoom-fechar").addEventListener("click", () => dlgZoom.close());
+dlgZoom.addEventListener("click", e => { if (e.target === dlgZoom) dlgZoom.close(); });
+
+document.querySelectorAll(".etapa").forEach(etapa => {
+  const ativar = (num, ligado) => {
+    etapa.querySelectorAll(`[data-pino="${num}"]`).forEach(el => el.classList.toggle("ativo", ligado));
+  };
+  etapa.querySelectorAll("[data-pino]").forEach(el => {
+    const n = el.dataset.pino;
+    el.addEventListener("mouseenter", () => ativar(n, true));
+    el.addEventListener("mouseleave", () => ativar(n, false));
+    el.addEventListener("focus", () => ativar(n, true));
+    el.addEventListener("blur", () => ativar(n, false));
+  });
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.body.classList.contains("tutorial")) { voltarDoTutorial(); return; }
+  if (!document.body.classList.contains("jogando") || document.querySelector("dialog[open]")) return;
+  if (e.key === "r" || e.key === "R") girar();
+  if ((e.key === "p" || e.key === "P") && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") alternarPausa();
+  if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); desfazer(); }
+});
+
+desenharEscala();
+desenharFrotaPreview();
+if (location.hash === "#tutorial") document.body.classList.add("tutorial");   // link direto para o tutorial
+desenharSonar();
+</script>
+</body>
+</html>

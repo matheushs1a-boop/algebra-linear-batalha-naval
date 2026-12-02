@@ -1,0 +1,4 @@
+# ranking local de cada jogador
+ranking.json
+__pycache__/
+*.pyc
